@@ -25,7 +25,7 @@ class TTSProvider(TTSProviderBase):
         self.audio_file_type = config.get("format", "wav")
 
     def _get_auth_headers(self, request_body):
-        """生成鉴权请求头"""
+        """Generate authorization request headers"""
         # Get current UTC timestamp
         timestamp = int(time.time())
 
@@ -116,7 +116,7 @@ class TTSProvider(TTSProviderBase):
         return headers
 
     def _hmac_sha256(self, key, msg):
-        """HMAC-SHA256加密"""
+        """HMAC-SHA256 hash"""
         if isinstance(msg, str):
             msg = msg.encode("utf-8")
         return hmac.new(key, msg, hashlib.sha256).digest()
@@ -146,7 +146,7 @@ class TTSProvider(TTSProviderBase):
                 if response_data.get("Response", {}).get("Error") is not None:
                     error_info = response_data["Response"]["Error"]
                     raise Exception(
-                        f"API返回错误: {error_info['Code']}: {error_info['Message']}"
+                        f"API returned error: {error_info['Code']}: {error_info['Message']}"
                     )
 
                 # Decode Base64 audio data
@@ -158,7 +158,7 @@ class TTSProvider(TTSProviderBase):
                     else:
                         return audio_bytes
                 else:
-                    raise Exception(f"{__name__}: 没有返回音频数据: {response_data}")
+                    raise Exception(f"{__name__}: No audio data returned: {response_data}")
             else:
                 raise Exception(
                     f"{__name__} status_code: {resp.status_code} response: {resp.content}"

@@ -10,5 +10,5 @@ message_registry = TextMessageHandlerRegistry()
 message_processor = TextMessageProcessor(message_registry)
 
 async def handleTextMessage(conn, message):
-    """处理文本消息"""
+    """Handle text message"""
     await message_processor.process_message(conn, message)

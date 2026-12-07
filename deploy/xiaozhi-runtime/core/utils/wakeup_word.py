@@ -21,7 +21,7 @@ class FileLock:
                 return self.file
             except portalocker.LockException:
                 if time.time() - self.start_time > self.timeout:
-                    raise TimeoutError("获取文件锁超时")
+                    raise TimeoutError("Timed out acquiring file lock")
                 time.sleep(0.1)
 
     def __exit__(self, exc_type, exc_val, exc_tb):
@@ -39,12 +39,12 @@ class WakeupWordsConfig:
         self._lock_timeout = 5  # File lock timeout (seconds)
 
     def _ensure_directories(self):
-        """确保必要的目录存在"""
+        """Ensure required directories exist."""
         os.makedirs(os.path.dirname(self.config_file), exist_ok=True)
         os.makedirs(self.assets_dir, exist_ok=True)
 
     def _load_config(self) -> Dict:
-        """加载配置文件，使用缓存机制"""
+        """Load config file using caching."""
         current_time = time.time()
 
         # Return cached config directly if still valid
@@ -64,14 +64,14 @@ class WakeupWordsConfig:
                     self._last_load_time = current_time
                     return config
         except (TimeoutError, IOError) as e:
-            print(f"加载配置文件失败: {e}")
+            print(f"Failed to load config file: {e}")
             return {}
         except Exception as e:
-            print(f"加载配置文件时发生未知错误: {e}")
+            print(f"Unknown error loading config file: {e}")
             return {}
 
     def _save_config(self, config: Dict):
-        """保存配置到文件，使用文件锁保护"""
+        """Save config to file with file lock protection."""
         try:
             with open(self.config_file, "w", encoding="utf-8") as f:
                 with FileLock(f, timeout=self._lock_timeout):
@@ -79,15 +79,15 @@ class WakeupWordsConfig:
                     self._config_cache = config
                     self._last_load_time = time.time()
         except (TimeoutError, IOError) as e:
-            print(f"保存配置文件失败: {e}")
+            print(f"Failed to save config file: {e}")
             raise
         except Exception as e:
-            print(f"保存配置文件时发生未知错误: {e}")
+            print(f"Unknown error saving config file: {e}")
             raise
 
     def get_wakeup_response(self, voice: str) -> Dict:
         voice = hashlib.md5(voice.encode()).hexdigest()
-        """获取唤醒词回复配置"""
+        """Get wakeup word response config."""
         config = self._load_config()
 
         if not config or voice not in config:
@@ -101,7 +101,7 @@ class WakeupWordsConfig:
         return config[voice]
 
     def update_wakeup_response(self, voice: str, file_path: str, text: str):
-        """更新唤醒词回复配置"""
+        """Update wakeup word response config."""
         try:
             # Filter out emoji characters
             filtered_text = re.sub(r'[\U0001F600-\U0001F64F\U0001F900-\U0001F9FF]', '', text)
@@ -116,11 +116,11 @@ class WakeupWordsConfig:
             }
             self._save_config(config)
         except Exception as e:
-            print(f"更新唤醒词回复配置失败: {e}")
+            print(f"Failed to update wakeup word response config: {e}")
             raise
 
     def generate_file_path(self, voice: str) -> str:
-        """生成音频文件路径，使用voice的哈希值作为文件名"""
+        """Generate audio file path using the MD5 hash of voice as filename."""
         try:
             # Generate hash of voice
             voice_hash = hashlib.md5(voice.encode()).hexdigest()
@@ -131,10 +131,10 @@ class WakeupWordsConfig:
                 try:
                     os.remove(file_path)
                 except Exception as e:
-                    print(f"删除已存在的音频文件失败: {e}")
+                    print(f"Failed to remove existing audio file: {e}")
                     raise
 
             return file_path
         except Exception as e:
-            print(f"生成音频文件路径失败: {e}")
+            print(f"Failed to generate audio file path: {e}")
             raise

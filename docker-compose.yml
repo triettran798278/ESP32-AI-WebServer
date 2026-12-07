@@ -28,13 +28,15 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - WHISPER_MODEL=small
+      - WHISPER_MODEL=qbsmlabs/PhoWhisper-medium
       - WHISPER_COMPUTE_TYPE=int8
       - WHISPER_DEVICE=cpu
-      - WHISPER_CPU_THREADS=4
+      - WHISPER_CPU_THREADS=8
       - WHISPER_LANGUAGE=vi
       - WHISPER_VAD_FILTER=true
       - WHISPER_MODEL_DIR=/models
+      - WHISPER_INITIAL_PROMPT=bật đèn phòng khách, tắt đèn phòng khách, bật quạt phòng khách, tắt quạt phòng khách, bật đèn phòng ngủ, tắt đèn phòng ngủ, bật quạt phòng ngủ, tắt quạt phòng ngủ, gian 1, gian 2, đèn trần, quạt trần, nóng quá, tối quá, đi ngủ, tắt hết
+      - WHISPER_HOTWORDS=phòng khách, phòng ngủ, gian 1, gian 2, đèn trần, quạt trần, bật đèn, tắt đèn, bật quạt, tắt quạt
     volumes:
       - ./whisper-models:/models
 

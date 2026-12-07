@@ -15,12 +15,12 @@ class ASRProvider(ASRProviderBase):
         super().__init__()
         # Audio file upload type, streaming text recognition output
         self.interface_type = InterfaceType.NON_STREAM
-        """Qwen3-ASR-Flash ASR初始化"""
+        """Qwen3-ASR-Flash ASR initialization"""
         
         # Configuration parameters
         self.api_key = config.get("api_key")
         if not self.api_key:
-            raise ValueError("Qwen3-ASR-Flash 需要配置 api_key")
+            raise ValueError("Qwen3-ASR-Flash requires api_key in config")
             
         self.model_name = config.get("model_name", "qwen3-asr-flash")
         self.output_dir = config.get("output_dir", "./audio_output")
@@ -36,7 +36,7 @@ class ASRProvider(ASRProviderBase):
         os.makedirs(self.output_dir, exist_ok=True)
 
     def _prepare_audio_file(self, pcm_data: bytes) -> str:
-        """将PCM数据转换为WAV文件并返回文件路径"""
+        """Convert PCM data to WAV file and return file path"""
         try:
             import wave
             
@@ -54,13 +54,13 @@ class ASRProvider(ASRProviderBase):
             return temp_path
             
         except Exception as e:
-            logger.bind(tag=tag).error(f"音频文件准备失败: {e}")
+            logger.bind(tag=tag).error(f"Failed to prepare audio file: {e}")
             return None
 
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """将语音数据转换为文本"""
+        """Convert speech audio data to text"""
         temp_file_path = None
         file_path = None
         
@@ -73,7 +73,7 @@ class ASRProvider(ASRProviderBase):
             
             combined_pcm_data = b"".join(pcm_data)
             if len(combined_pcm_data) == 0:
-                logger.bind(tag=tag).warning("音频数据为空")
+                logger.bind(tag=tag).warning("Audio data is empty")
                 return "", None
             
             # Prepare audio file
@@ -139,7 +139,7 @@ class ASRProvider(ASRProviderBase):
             return full_text, file_path
                 
         except Exception as e:
-            logger.bind(tag=tag).error(f"语音识别失败: {e}")
+            logger.bind(tag=tag).error(f"Speech recognition failed: {e}")
             return "", file_path
             
         finally:
@@ -148,4 +148,4 @@ class ASRProvider(ASRProviderBase):
                 try:
                     os.unlink(temp_file_path)
                 except Exception as e:
-                    logger.bind(tag=tag).warning(f"清理临时文件失败: {e}")
+                    logger.bind(tag=tag).warning(f"Failed to clean up temporary file: {e}")

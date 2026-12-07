@@ -5,7 +5,7 @@ from config.manage_api_client import init_service, get_server_config, get_agent_
 
 
 def get_project_dir():
-    """获取项目根目录"""
+    """Get project root directory"""
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/"
 
 
@@ -16,7 +16,7 @@ def read_config(config_path):
 
 
 def load_config():
-    """加载配置文件"""
+    """Load configuration file"""
     from core.utils.cache.manager import cache_manager, CacheType
 
     # Check cache
@@ -56,7 +56,7 @@ def load_config():
 
 
 async def get_config_from_api_async(config):
-    """从Java API获取配置（异步版本）"""
+    """Fetch configuration from Java API (async)"""
     # Initialize API client
     init_service(config)
 
@@ -88,12 +88,12 @@ async def get_config_from_api_async(config):
 
 
 async def get_private_config_from_api(config, device_id, client_id):
-    """从Java API获取私有配置"""
+    """Fetch private configuration from Java API"""
     return await get_agent_models(device_id, client_id, config["selected_module"])
 
 
 def ensure_directories(config):
-    """确保所有配置路径存在"""
+    """Ensure all configured directories exist"""
     dirs_to_create = set()
     project_dir = get_project_dir()  # Get project root directory
     # Log file directory
@@ -130,19 +130,19 @@ def ensure_directories(config):
         try:
             os.makedirs(dir_path, exist_ok=True)
         except PermissionError:
-            print(f"警告：无法创建目录 {dir_path}，请检查写入权限")
+            print(f"Warning: Unable to create directory {dir_path}, please check write permissions")
 
 
 def merge_configs(default_config, custom_config):
     """
-    递归合并配置，custom_config优先级更高
+    Recursively merge configs; custom_config takes higher precedence
 
     Args:
-        default_config: 默认配置
-        custom_config: 用户自定义配置
+        default_config: Default configuration
+        custom_config: Custom user configuration
 
     Returns:
-        合并后的配置
+        Merged configuration
     """
     if not isinstance(default_config, Mapping) or not isinstance(
         custom_config, Mapping

@@ -1,5 +1,5 @@
 """
-缓存配置管理
+Cache configuration management.
 """
 
 from enum import Enum
@@ -9,7 +9,7 @@ from .strategies import CacheStrategy
 
 
 class CacheType(Enum):
-    """缓存类型枚举"""
+    """Cache type enum."""
 
     LOCATION = "location"
     WEATHER = "weather"
@@ -24,7 +24,7 @@ class CacheType(Enum):
 
 @dataclass
 class CacheConfig:
-    """缓存配置类"""
+    """Cache configuration class."""
 
     strategy: CacheStrategy = CacheStrategy.TTL
     ttl: Optional[float] = 300  # Default 5 minutes
@@ -33,7 +33,7 @@ class CacheConfig:
 
     @classmethod
     def for_type(cls, cache_type: CacheType) -> "CacheConfig":
-        """根据缓存类型返回预设配置"""
+        """Return preset configuration for the given cache type."""
         configs = {
             CacheType.LOCATION: cls(
                 strategy=CacheStrategy.TTL, ttl=None, max_size=1000  # Manual invalidation

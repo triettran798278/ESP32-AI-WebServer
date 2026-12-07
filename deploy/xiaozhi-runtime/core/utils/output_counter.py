@@ -9,15 +9,15 @@ _last_check_date: datetime.date = None
 
 def reset_device_output():
     """
-    重置所有设备的每日输出字数
-    每天0点调用此函数
+    Reset daily output character counts for all devices.
+    Called daily at midnight.
     """
     _device_daily_output.clear()
 
 
 def get_device_output(device_id: str) -> int:
     """
-    获取设备当日的输出字数
+    Get the device's output character count for today.
     """
     current_date = datetime.datetime.now().date()
     return _device_daily_output.get((device_id, current_date), 0)
@@ -25,7 +25,7 @@ def get_device_output(device_id: str) -> int:
 
 def add_device_output(device_id: str, char_count: int):
     """
-    增加设备的输出字数
+    Increment the device's output character count.
     """
     current_date = datetime.datetime.now().date()
     global _last_check_date
@@ -41,8 +41,8 @@ def add_device_output(device_id: str, char_count: int):
 
 def check_device_output_limit(device_id: str, max_output_size: int) -> bool:
     """
-    检查设备是否超过输出限制
-    :return: True 如果超过限制，False 如果未超过
+    Check if the device exceeds its daily output limit.
+    :return: True if the limit is exceeded, False otherwise.
     """
     if not device_id:
         return False

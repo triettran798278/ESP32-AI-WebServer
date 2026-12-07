@@ -5,7 +5,7 @@ from config.logger import setup_logging
 TAG = __name__
 
 class ContextDataProvider:
-    """数据上下文填充，负责从配置的API获取数据"""
+    """Data context provider responsible for fetching data from configured APIs."""
     
     def __init__(self, config: Dict[str, Any], logger=None):
         self.config = config
@@ -13,7 +13,7 @@ class ContextDataProvider:
         self.context_data = ""
 
     def fetch_all(self, device_id: str) -> str:
-        """获取所有配置的上下文数据"""
+        """Fetch all configured context data."""
         context_providers = self.config.get("context_providers", [])
         if not context_providers:
             return ""
@@ -42,23 +42,23 @@ class ContextDataProvider:
                             # Format data
                             if isinstance(data, dict):
                                 for k, v in data.items():
-                                    formatted_lines.append(f"- **{k}：** {v}")
+                                    formatted_lines.append(f"- **{k}:** {v}")
                             elif isinstance(data, list):
                                 for item in data:
                                     formatted_lines.append(f"- {item}")
                             else:
                                 formatted_lines.append(f"- {data}")
                         else:
-                            self.logger.bind(tag=TAG).warning(f"API {url} 返回错误码: {result.get('msg')}")
+                            self.logger.bind(tag=TAG).warning(f"API {url} returned error code: {result.get('msg')}")
                     else:
-                        self.logger.bind(tag=TAG).warning(f"API {url} 返回的不是JSON字典")
+                        self.logger.bind(tag=TAG).warning(f"API {url} did not return a JSON object")
                 else:
-                    self.logger.bind(tag=TAG).warning(f"API {url} 请求失败: {response.status_code}")
+                    self.logger.bind(tag=TAG).warning(f"API {url} request failed: {response.status_code}")
             except Exception as e:
-                self.logger.bind(tag=TAG).error(f"获取上下文数据 {url} 失败: {e}")
+                self.logger.bind(tag=TAG).error(f"Failed to fetch context data from {url}: {e}")
         
         # Join all formatted lines into a single string
         self.context_data = "\n".join(formatted_lines)
         if self.context_data:
-            self.logger.bind(tag=TAG).debug(f"已注入动态上下文数据:\n{self.context_data}")
+            self.logger.bind(tag=TAG).debug(f"Injected dynamic context data:\n{self.context_data}")
         return self.context_data

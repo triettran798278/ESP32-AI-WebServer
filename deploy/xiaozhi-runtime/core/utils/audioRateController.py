@@ -9,14 +9,14 @@ logger = setup_logging()
 
 class AudioRateController:
     """
-    音频速率控制器 - 按照60ms帧时长精确控制音频发送
-    解决高并发下的时间累积误差问题
+    Audio rate controller - precisely controls audio sending at 60ms frame intervals
+    to prevent cumulative timing drift under high concurrency.
     """
 
     def __init__(self, frame_duration=60):
         """
         Args:
-            frame_duration: 单个音频帧时长（毫秒），默认60ms
+            frame_duration: Duration of a single audio frame (ms), default 60ms.
         """
         self.frame_duration = frame_duration
         self.queue = deque()
@@ -29,7 +29,7 @@ class AudioRateController:
         self.queue_has_data_event = asyncio.Event()  # Queue has-data event
 
     def reset(self):
-        """重置控制器状态"""
+        """Reset controller state."""
         if self.pending_send_task and not self.pending_send_task.done():
             self.pending_send_task.cancel()
             # Cancelled task will clean up on next event loop tick; no need to block
@@ -42,7 +42,7 @@ class AudioRateController:
         self.queue_has_data_event.clear()
 
     def add_audio(self, opus_packet):
-        """添加音频包到队列"""
+        """Add an audio packet to the queue."""
         self.queue.append(("audio", opus_packet))
         # Update queue events
         self.queue_empty_event.clear()
@@ -50,10 +50,10 @@ class AudioRateController:
 
     def add_message(self, message_callback):
         """
-        添加消息到队列（立即发送，不占用播放时间）
+        Add a message to the queue (sent immediately without consuming playback time).
 
         Args:
-            message_callback: 消息发送回调函数 async def()
+            message_callback: Async callback for sending the message: async def()
         """
         self.queue.append(("message", message_callback))
         # Update queue events
@@ -61,17 +61,17 @@ class AudioRateController:
         self.queue_has_data_event.set()
 
     def _get_elapsed_ms(self):
-        """获取已经过的时间（毫秒）"""
+        """Get elapsed time in milliseconds."""
         if self.start_timestamp is None:
             return 0
         return (time.monotonic() - self.start_timestamp) * 1000
 
     async def check_queue(self, send_audio_callback):
         """
-        检查队列并按时发送音频/消息
+        Check the queue and send audio/messages on schedule.
 
         Args:
-            send_audio_callback: 发送音频的回调函数 async def(opus_packet)
+            send_audio_callback: Async callback for sending audio: async def(opus_packet)
         """
         while self.queue:
             item = self.queue[0]
@@ -84,7 +84,7 @@ class AudioRateController:
                 try:
                     await message_callback()
                 except Exception as e:
-                    self.logger.bind(tag=TAG).error(f"发送消息失败: {e}")
+                    self.logger.bind(tag=TAG).error(f"Failed to send message: {e}")
                     raise
 
             elif item_type == "audio":
@@ -107,7 +107,7 @@ class AudioRateController:
                         try:
                             await asyncio.sleep(wait_ms / 1000)
                         except asyncio.CancelledError:
-                            self.logger.bind(tag=TAG).debug("音频发送任务被取消")
+                            self.logger.bind(tag=TAG).debug("Audio sending task cancelled")
                             raise
                         # Re-check elapsed time after sleeping (loop back to while True)
                     else:
@@ -120,7 +120,7 @@ class AudioRateController:
                 try:
                     await send_audio_callback(opus_packet)
                 except Exception as e:
-                    self.logger.bind(tag=TAG).error(f"发送音频失败: {e}")
+                    self.logger.bind(tag=TAG).error(f"Failed to send audio: {e}")
                     raise
 
         # Clear data event after queue is drained
@@ -129,13 +129,13 @@ class AudioRateController:
 
     def start_sending(self, send_audio_callback):
         """
-        启动异步发送任务
+        Start async sending task.
 
         Args:
-            send_audio_callback: 发送音频的回调函数
+            send_audio_callback: Callback for sending audio.
 
         Returns:
-            asyncio.Task: 发送任务
+            asyncio.Task: Sending task.
         """
 
         async def _send_loop():
@@ -146,15 +146,15 @@ class AudioRateController:
 
                     await self.check_queue(send_audio_callback)
             except asyncio.CancelledError:
-                self.logger.bind(tag=TAG).debug("音频发送循环已停止")
+                self.logger.bind(tag=TAG).debug("Audio sending loop stopped")
             except Exception as e:
-                self.logger.bind(tag=TAG).error(f"音频发送循环异常: {e}")
+                self.logger.bind(tag=TAG).error(f"Audio sending loop error: {e}")
 
         self.pending_send_task = asyncio.create_task(_send_loop())
         return self.pending_send_task
 
     def stop_sending(self):
-        """停止发送任务"""
+        """Stop sending task."""
         if self.pending_send_task and not self.pending_send_task.done():
             self.pending_send_task.cancel()
-            self.logger.bind(tag=TAG).debug("已取消音频发送任务")
+            self.logger.bind(tag=TAG).debug("Cancelled audio sending task")

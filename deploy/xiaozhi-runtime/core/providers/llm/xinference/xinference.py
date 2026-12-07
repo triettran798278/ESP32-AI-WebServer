@@ -61,7 +61,7 @@ class LLMProvider(LLMProviderBase):
 
         except Exception as e:
             logger.bind(tag=TAG).error(f"Error in Xinference response generation: {e}")
-            yield "【Xinference服务响应异常】"
+            yield "[Xinference service response error]"
 
     def response_with_functions(self, session_id, dialogue, functions=None):
         try:
@@ -94,5 +94,5 @@ class LLMProvider(LLMProviderBase):
             logger.bind(tag=TAG).error(f"Error in Xinference function call: {e}")
             yield {
                 "type": "content",
-                "content": f"【Xinference服务响应异常: {str(e)}】",
+                "content": f"[Xinference service response error: {str(e)}]",
             }

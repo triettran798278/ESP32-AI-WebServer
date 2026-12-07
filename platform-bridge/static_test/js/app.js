@@ -14,7 +14,7 @@ class App {
 
     // Initialize application
     async init() {
-        log('正在初始化应用...', 'info');
+        log('Initializing application...', 'info');
 
         // Initialize UI controller
         this.uiController = getUIController();
@@ -33,7 +33,7 @@ class App {
         // Initialize MCP tools
         initMcpTools();
 
-        log('应用初始化完成', 'success');
+        log('Application initialized', 'success');
     }
 }
 

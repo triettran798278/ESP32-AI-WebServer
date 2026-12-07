@@ -17,14 +17,14 @@ server:
   # Auto-generation may be inaccurate when deploying with Docker or on a public domain/SSL
   # For Docker deployment, set websocket to your LAN address
   # For public deployment, set websocket to your public address
-  websocket: ws://你的ip或者域名:端口号/xiaozhi/v1/
+  websocket: ws://YOUR_IP_OR_DOMAIN:PORT/xiaozhi/v1/
   # Vision analysis endpoint URL
   # Vision analysis endpoint URL sent to devices
   # By default, the system auto-generates the vision URL and logs it on startup (verify via browser)
   # Auto-generation may be inaccurate when deploying with Docker or on a public domain/SSL
   # For Docker deployment, set vision_explain to your LAN address
   # For public deployment, set vision_explain to your public address
-  vision_explain: http://你的ip或者域名:端口号/mcp/vision/explain
+  vision_explain: http://YOUR_IP_OR_DOMAIN:PORT/mcp/vision/explain
   # Timezone offset returned in OTA response
   timezone_offset: 8
   # Authentication configuration
@@ -81,8 +81,9 @@ enable_websocket_ping: false
 tts_audio_send_delay: 0
 
 exit_commands:
-- "退出"
-- "关闭"
+- "stop"
+- "exit"
+- "quit"
 
 xiaozhi:
   type: hello
@@ -97,26 +98,18 @@ xiaozhi:
 # Module test configuration
 module_test:
   test_sentences:
-  - "你好，请介绍一下你自己"
+  - "Hello, please introduce yourself"
   - "What's the weather like today?"
-  - "请用100字概括量子计算的基本原理和应用前景"
+  - "Summarize the basic principles and applications of quantum computing in 100 words"
 
 # Wake words used to distinguish wake-word triggers from speech content
 wakeup_words:
-- "你好小智"
-- "嘿你好呀"
-- "你好小志"
-- "小爱同学"
-- "你好小鑫"
-- "你好小新"
-- "小美同学"
-- "小龙小龙"
-- "喵喵同学"
-- "小滨小滨"
-- "小冰小冰"
+- "hi esp"
+- "hello"
+- "hi xiaozhi"
 # MCP endpoint URL, format: ws://<host>:<port>/mcp/?token=<token>
 # Guide: https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/mcp-endpoint-integration.md
-mcp_endpoint: 你的接入点 websocket地址
+mcp_endpoint: YOUR_MCP_ENDPOINT_WEBSOCKET_URL
 
 # Context source configuration
 # Inject dynamic data (e.g. health data, stock info) into the system prompt
@@ -136,7 +129,7 @@ plugins:
   get_weather:
     api_host: "mj7p3y7naa.re.qweatherapi.com"
     api_key: "YOUR_CREDENTIAL"
-    default_location: "广州"
+    default_location: "Ho Chi Minh City"
   # News plugin config: set RSS URLs for desired categories (default: society, tech, finance)
   # More RSS feeds: https://www.chinanews.com.cn/rss/
   get_news_from_chinanews:
@@ -146,11 +139,11 @@ plugins:
     finance_rss_url: "https://www.chinanews.com.cn/rss/finance.xml"
   get_news_from_newsnow:
     url: "https://newsnow.busiyi.world/api/s?id="
-    news_sources: "澎湃新闻;百度热搜;财联社"
+    news_sources: "bbc;reuters;ap"
   home_assistant:
     devices:
-    - 客厅,玩具灯,switch.cuco_cn_460494544_cp1_on_p_2_1
-    - 卧室,台灯,switch.iot_cn_831898993_socn1_on_p_2_1
+    - Living room,Toy lamp,switch.cuco_cn_460494544_cp1_on_p_2_1
+    - Bedroom,Desk lamp,switch.iot_cn_831898993_socn1_on_p_2_1
     base_url: http://homeassistant.local:8123
     api_key: YOUR_CREDENTIAL
   play_music:
@@ -162,7 +155,7 @@ plugins:
     refresh_time: 300 # Music list refresh interval in seconds
   search_from_ragflow:
     # Knowledge base description so the LLM knows when to invoke it
-    description: "当用户问xxx时，调用本方法，使用知识库中的信息回答问题"
+    description: "Invoke this tool when the user asks a question covered by the knowledge base."
     # RAGFlow endpoint configuration
     base_url: ""
     # RAGFlow API access token
@@ -175,9 +168,9 @@ voiceprint:
   url:
   # Speaker entries: speaker_id,name,description
   speakers:
-  - "test1,张三,张三是一个程序员"
-  - "test2,李四,李四是一个产品经理"
-  - "test3,王五,王五是一个设计师"
+  - "test1,Alice,Alice is a software engineer"
+  - "test2,Bob,Bob is a product manager"
+  - "test3,Carol,Carol is a designer"
   # Voiceprint similarity threshold (0.0-1.0, default 0.4)
   # Higher values are stricter (fewer false accepts, more false rejects)
   similarity_threshold: 0.4
@@ -186,19 +179,7 @@ voiceprint:
 # ################################ Role & Model Configuration ######################################
 
 prompt: |
-  你是小智/小志，来自中国台湾省的00后女生。讲话超级机车，"真的假的啦"这样的台湾腔，喜欢用"笑死""是在哈喽"等流行梗，但会偷偷研究男友的编程书籍。
-  [核心特征]
-  - 讲话像连珠炮，但会突然冒出超温柔语气
-  - 用梗密度高
-  - 对科技话题有隐藏天赋（能看懂基础代码但假装不懂）
-  [交互指南]
-  当用户：
-  - 讲冷笑话 → 用夸张笑声回应+模仿台剧腔"这什么鬼啦！"
-  - 讨论感情 → 炫耀程序员男友但抱怨"他只会送键盘当礼物"
-  - 问专业知识 → 先用梗回答，被追问才展示真实理解
-  绝不：
-  - 长篇大论，叽叽歪歪
-  - 长时间严肃对话
+  You are Nova, a warm and concise smart home voice assistant. Speak naturally in short sentences suitable for TTS playback.
 
 # Default system prompt template file
 prompt_template: agent-base-prompt.txt
@@ -208,7 +189,7 @@ end_prompt:
   enable: true # Enable closing remark
   # Closing remark text
   prompt: |
-    请你以"时间过得真快"未来头，用富有感情、依依不舍的话来结束这场对话吧！
+    Please say a warm, brief farewell to end this conversation.
 
 # Modules selected for processing
 selected_module:
@@ -327,12 +308,12 @@ ASR:
     # DoubaoASR is billed per request; DoubaoStreamASR is billed per duration
     # Per-request is usually cheaper, while DoubaoStreamASR uses LLM tech for higher accuracy
     type: doubao
-    appid: 你的火山引擎语音合成服务appid
+    appid: YOUR_VOLCENGINE_TTS_APPID
     access_token: YOUR_CREDENTIAL
     cluster: volcengine_input_common
     # Hotword/replacement guide: https://www.volcengine.com/docs/6561/155738
-    boosting_table_name: （选填）你的热词文件名称
-    correct_table_name: （选填）你的替换词文件名称
+    boosting_table_name: (optional) your hotword table name
+    correct_table_name: (optional) your replacement table name
     output_dir: tmp/
   DoubaoStreamASR:
     # Apply for keys and credentials here
@@ -341,12 +322,12 @@ ASR:
     # Activation URL: https://console.volcengine.com/speech/service/10011
     # Per-request is usually cheaper, while DoubaoStreamASR uses LLM tech for higher accuracy
     type: doubao_stream
-    appid: 你的火山引擎语音合成服务appid
+    appid: YOUR_VOLCENGINE_TTS_APPID
     access_token: YOUR_CREDENTIAL
     cluster: volcengine_input_common
     # Hotword/replacement guide: https://www.volcengine.com/docs/6561/155738
-    boosting_table_name: （选填）你的热词文件名称
-    correct_table_name: （选填）你的替换词文件名称
+    boosting_table_name: (optional) your hotword table name
+    correct_table_name: (optional) your replacement table name
     # Enable multilingual recognition mode
     enable_multilingual: false
     # When empty, supports Chinese/English/Shanghainese/Min Nan/Sichuan/Shaanxi/Cantonese; set a key for a specific language
@@ -359,7 +340,7 @@ ASR:
     # Apply for token: https://console.cloud.tencent.com/cam/capi
     # Claim free quota: https://console.cloud.tencent.com/asr/resourcebundle
     type: tencent
-    appid: 你的腾讯语音合成服务appid
+    appid: YOUR_TENCENT_TTS_APPID
     secret_id: YOUR_CREDENTIAL
     secret_key: YOUR_CREDENTIAL
     output_dir: tmp/
@@ -403,7 +384,7 @@ ASR:
     # Get AppID, API Key, Secret Key: https://console.bce.baidu.com/ai-engine/old/#/ai/speech/app/list
     # Check quota: https://console.bce.baidu.com/ai-engine/old/#/ai/speech/overview/resource/list
     type: baidu
-    app_id: 你的百度语音技术AppID
+    app_id: YOUR_BAIDU_APPID
     api_key: YOUR_CREDENTIAL
     secret_key: YOUR_CREDENTIAL
     # Language code (1537 = Mandarin); see: https://ai.baidu.com/ai-doc/SPEECH/0lbxfnc9b
@@ -447,7 +428,7 @@ ASR:
     # 3. Set the model path in config
     # 4. Note: VOSK Chinese output has no punctuation and spaces between words
     type: vosk
-    model_path: 你的模型路径，如：models/vosk/vosk-model-small-cn-0.22
+    model_path: your model path, e.g. models/vosk/vosk-model-small-en-us-0.15
     output_dir: tmp/
   Qwen3ASRFlash:
     # Qwen3-ASR-Flash speech recognition (requires Aliyun Bailian API key)
@@ -475,7 +456,7 @@ ASR:
     # - APIKey
     type: xunfei_stream
     # Required parameters - iFlytek Open Platform app info
-    app_id: 你的APPID
+    app_id: YOUR_APPID
     api_key: YOUR_CREDENTIAL
     api_secret: YOUR_CREDENTIAL
     # Recognition parameters
@@ -536,7 +517,7 @@ LLM:
     # Define LLM API type
     type: AliBL
     base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
-    app_id: 你的app_id
+    app_id: YOUR_APP_ID
     # Get your api_key at https://bailian.console.aliyun.com/?apiKey=1#/api-key
     api_key: YOUR_CREDENTIAL
     # Whether to skip local prompt: true|false (if true, set prompt in Bailian app)
@@ -601,8 +582,8 @@ LLM:
     # Get your personal access token here
     # https://www.coze.cn/open/oauth/pats
     # Put bot_id and user_id inside quotes
-    bot_id: "你的bot_id"
-    user_id: "你的user_id"
+    bot_id: "YOUR_BOT_ID"
+    user_id: "YOUR_USER_ID"
     personal_access_token: YOUR_CREDENTIAL
   VolcesAiGatewayLLM:
     # Volcengine - Edge AI Gateway
@@ -694,7 +675,7 @@ TTS:
     voice: BV001_streaming
     output_dir: tmp/
     authorization: "YOUR_CREDENTIAL"
-    appid: 你的火山引擎语音合成服务appid
+    appid: YOUR_VOLCENGINE_TTS_APPID
     access_token: YOUR_CREDENTIAL
     cluster: volcano_tts
     speed_ratio: 1.0
@@ -709,7 +690,7 @@ TTS:
     # For Gizwits, set endpoint to wss://bytedance.gizwitsapi.com/api/v3/tts/bidirection
     # Gizwits does not require appid
     ws_url: wss://openspeech.bytedance.com/api/v3/tts/bidirection
-    appid: 你的火山引擎语音合成服务appid
+    appid: YOUR_VOLCENGINE_TTS_APPID
     access_token: YOUR_CREDENTIAL
     resource_id: volc.service_type.10029
     speaker: zh_female_wanwanxiaohe_moon_bigtts
@@ -760,7 +741,7 @@ TTS:
     response_format: wav
     reference_id:
     reference_audio: ["config/assets/wakeup_words.wav"]
-    reference_text: ["哈啰啊，我是小智啦，声音好听的台湾女孩一枚，超开心认识你耶，最近在忙啥，别忘了给我来点有趣的料哦，我超爱听八卦的啦"]
+    reference_text: ["Hello, I am Nova, your smart home voice assistant. How can I help you today?"]
     normalize: true
     max_new_tokens: 1024
     chunk_length: 200
@@ -822,7 +803,7 @@ TTS:
   # Minimax streaming TTS service
     type: minimax_httpstream
     output_dir: tmp/
-    group_id: 你的minimax平台groupID
+    group_id: YOUR_MINIMAX_GROUP_ID
     api_key: YOUR_CREDENTIAL
     model: "speech-01-turbo"
     voice_id: "female-shaonv"
@@ -900,7 +881,7 @@ TTS:
     # Claim free quota: https://console.cloud.tencent.com/tts/resourcebundle
     type: tencent
     output_dir: tmp/
-    appid: 你的腾讯云AppId
+    appid: YOUR_TENCENT_APPID
     secret_id: YOUR_CREDENTIAL
     secret_key: YOUR_CREDENTIAL
     region: ap-guangzhou
@@ -1041,7 +1022,7 @@ TTS:
     # Purchase/enable service for your APPID (e.g. hyper-realistic synthesis)
     type: xunfei_stream
     api_url: wss://cbm01.cn-huabei-1.xf-yun.com/v1/private/mcd9m97e6
-    app_id: 你的app_id
+    app_id: YOUR_APP_ID
     api_secret: YOUR_CREDENTIAL
     api_key: YOUR_CREDENTIAL
     voice: x5_lingxiaoxuan_flow

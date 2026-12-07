@@ -15,9 +15,12 @@ MODEL_NAME = os.getenv("WHISPER_MODEL", "small")
 COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
 DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
 CPU_THREADS = int(os.getenv("WHISPER_CPU_THREADS", "4"))
+BEAM_SIZE = int(os.getenv("WHISPER_BEAM_SIZE", "1"))
 DEFAULT_LANGUAGE = os.getenv("WHISPER_LANGUAGE", "vi").strip()
 VAD_FILTER = os.getenv("WHISPER_VAD_FILTER", "true").lower() in ("1", "true", "yes")
 DOWNLOAD_ROOT = os.getenv("WHISPER_MODEL_DIR", "/models")
+DEFAULT_INITIAL_PROMPT = os.getenv("WHISPER_INITIAL_PROMPT", "").strip() or None
+DEFAULT_HOTWORDS = os.getenv("WHISPER_HOTWORDS", "").strip() or None
 
 app = FastAPI(title="Faster-Whisper OpenAI-Compatible STT Server")
 model: Optional[WhisperModel] = None
@@ -54,8 +57,11 @@ def health():
         "device": DEVICE,
         "compute_type": COMPUTE_TYPE,
         "cpu_threads": CPU_THREADS,
+        "beam_size": BEAM_SIZE,
         "default_language": DEFAULT_LANGUAGE or "auto",
         "vad_filter": VAD_FILTER,
+        "has_initial_prompt": bool(DEFAULT_INITIAL_PROMPT),
+        "has_hotwords": bool(DEFAULT_HOTWORDS),
     }
 
 
@@ -93,13 +99,17 @@ async def transcribe(
     if not lang or lang.lower() == "auto":
         lang = None
 
+    effective_prompt = prompt.strip() if prompt and prompt.strip() else DEFAULT_INITIAL_PROMPT
+
     t0 = time.perf_counter()
     segments, info = model.transcribe(
         io.BytesIO(audio_bytes),
         language=lang,
-        initial_prompt=prompt,
+        initial_prompt=effective_prompt,
+        hotwords=DEFAULT_HOTWORDS,
         vad_filter=VAD_FILTER,
-        beam_size=5,
+        beam_size=BEAM_SIZE,
+        condition_on_previous_text=False,
         temperature=temperature,
     )
     segment_list = list(segments)

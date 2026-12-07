@@ -54,12 +54,12 @@ class TTSProvider(TTSProviderBase):
     async def pcm_to_wav(self, pcm_data: bytes, sample_rate: int = 24000, num_channels: int = 1,
                          bits_per_sample: int = 16) -> bytes:
         """
-        将 PCM 数据转换为 WAV 文件并返回字节数据
-        :param pcm_data: PCM 数据（原始字节流）
-        :param sample_rate: 音频采样率，默认为24000
-        :param num_channels: 声道数，默认为单声道
-        :param bits_per_sample: 每个样本的位数，默认为16
-        :return: WAV 格式的字节数据
+        Convert PCM data to WAV format and return bytes
+        :param pcm_data: PCM data (raw byte stream)
+        :param sample_rate: Audio sample rate, default 24000
+        :param num_channels: Number of channels, default mono (1)
+        :param bits_per_sample: Bits per sample, default 16
+        :return: Audio bytes in WAV format
         """
         byte_data = np.frombuffer(pcm_data, dtype=np.int16)  # 16-bit PCM
         wav_io = io.BytesIO()
@@ -93,7 +93,7 @@ class TTSProvider(TTSProviderBase):
                 start_response = await ws.recv()
                 start_response = json.loads(start_response)  # Parse JSON response
                 if start_response.get("status") != 0:
-                    raise Exception(f"连接失败: {start_response.get('signal')}")
+                    raise Exception(f"Connection failed: {start_response.get('signal')}")
 
                 session_id = start_response.get("session")
 
@@ -118,7 +118,7 @@ class TTSProvider(TTSProviderBase):
                             # Concatenate audio data (base64-encoded PCM data)
                             audio_chunks += base64.b64decode(response.get("audio"))
                 except asyncio.TimeoutError:
-                    raise Exception(f"WebSocket 超时：等待音频数据超过 {timeout_seconds} 秒")
+                    raise Exception(f"WebSocket timeout: waited more than {timeout_seconds}s for audio data")
 
                 # Convert concatenated PCM data to WAV format
                 wav_data = await self.pcm_to_wav(audio_chunks)
@@ -138,7 +138,7 @@ class TTSProvider(TTSProviderBase):
                 if not self.delete_audio_file and self.save_path:
                     with open(self.save_path, "wb") as f:
                         f.write(wav_data)
-                    logger.bind(tag=TAG).info(f"音频文件已保存到: {self.save_path}")
+                    logger.bind(tag=TAG).info(f"Audio file saved to: {self.save_path}")
                 
                 # Return or save audio data
                 if output_file:

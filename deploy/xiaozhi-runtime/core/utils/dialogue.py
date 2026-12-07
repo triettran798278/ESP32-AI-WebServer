@@ -51,7 +51,7 @@ class Dialogue:
         return self.get_llm_dialogue_with_memory(None, None)
 
     def update_system_message(self, new_content: str):
-        """更新或添加系统消息"""
+        """Update or add system message."""
         # Find the first system message
         system_msg = next((msg for msg in self.dialogue if msg.role == "system"), None)
         if system_msg:

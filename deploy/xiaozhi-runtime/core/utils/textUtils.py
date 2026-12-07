@@ -36,7 +36,7 @@ EMOJI_RANGES = [
 
 
 def get_string_no_punctuation_or_emoji(s):
-    """去除字符串首尾的空格、标点符号和表情符号"""
+    """Strip leading and trailing whitespace, punctuation, and emojis from a string."""
     chars = list(s)
     # Trim leading characters
     start = 0
@@ -50,7 +50,7 @@ def get_string_no_punctuation_or_emoji(s):
 
 
 def is_punctuation_or_emoji(char):
-    """检查字符是否为空格、指定标点或表情符号"""
+    """Check whether a character is whitespace, specified punctuation, or an emoji."""
     # Chinese and English punctuation to strip (including full-width/half-width)
     punctuation_set = {
         "，",
@@ -78,7 +78,7 @@ def is_punctuation_or_emoji(char):
 
 
 async def get_emotion(conn, text):
-    """获取文本内的情绪消息"""
+    """Extract emotion from text and send it over WebSocket."""
     emoji = "🙂"
     emotion = "happy"
     for char in text:
@@ -98,16 +98,16 @@ async def get_emotion(conn, text):
             )
         )
     except Exception as e:
-        conn.logger.bind(tag=TAG).warning(f"发送情绪表情失败，错误:{e}")
+        conn.logger.bind(tag=TAG).warning(f"Failed to send emotion emoji, error: {e}")
     return
 
 
 def is_emoji(char):
-    """检查字符是否为emoji表情"""
+    """Check whether a character is an emoji."""
     code_point = ord(char)
     return any(start <= code_point <= end for start, end in EMOJI_RANGES)
 
 
 def check_emoji(text):
-    """去除文本中的所有emoji表情"""
+    """Remove all emojis and newlines from text."""
     return ''.join(char for char in text if not is_emoji(char) and char != "\n")

@@ -14,7 +14,7 @@ class DeviceNotFoundException(Exception):
 class DeviceBindException(Exception):
     def __init__(self, bind_code):
         self.bind_code = bind_code
-        super().__init__(f"设备绑定异常，绑定码: {bind_code}")
+        super().__init__(f"Device binding exception, bind code: {bind_code}")
 
 
 class ManageApiClient:
@@ -23,7 +23,7 @@ class ManageApiClient:
     _secret = None
 
     def __new__(cls, config):
-        """单例模式确保全局唯一实例，并支持传入配置参数"""
+        """Singleton pattern ensuring one global instance with config initialization"""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._init_client(config)
@@ -31,17 +31,17 @@ class ManageApiClient:
 
     @classmethod
     def _init_client(cls, config):
-        """初始化配置（延迟创建客户端）"""
+        """Initialize configuration (defer client creation)"""
         cls.config = config.get("manager-api")
 
         if not cls.config:
-            raise Exception("manager-api配置错误")
+            raise Exception("Invalid manager-api configuration")
 
         if not cls.config.get("url") or not cls.config.get("secret"):
-            raise Exception("manager-api的url或secret配置错误")
+            raise Exception("Invalid manager-api url or secret configuration")
 
-        if "你" in cls.config.get("secret"):
-            raise Exception("请先配置manager-api的secret")
+        if "\u4f60" in cls.config.get("secret"):
+            raise Exception("Please configure manager-api secret first")
 
         cls._secret = cls.config.get("secret")
         cls.max_retries = cls.config.get("max_retries", 6)  # Max retry attempts
@@ -51,7 +51,7 @@ class ManageApiClient:
 
     @classmethod
     async def _ensure_async_client(cls):
-        """确保异步客户端已创建（为每个事件循环创建独立的客户端）"""
+        """Ensure async client is created (one independent client per event loop)"""
         import asyncio
 
         try:
@@ -72,11 +72,11 @@ class ManageApiClient:
             return cls._async_clients[loop_id]
         except RuntimeError:
             # Create a temporary loop if no event loop is running
-            raise Exception("必须在异步上下文中调用")
+            raise Exception("Must be called inside an async context")
 
     @classmethod
     async def _async_request(cls, method: str, endpoint: str, **kwargs) -> Dict:
-        """发送单次异步HTTP请求并处理响应"""
+        """Send a single async HTTP request and handle the response"""
         # Ensure client is created
         client = await cls._ensure_async_client()
         endpoint = endpoint.lstrip("/")
@@ -91,14 +91,14 @@ class ManageApiClient:
         elif result.get("code") == 10042:
             raise DeviceBindException(result.get("msg"))
         elif result.get("code") != 0:
-            raise Exception(f"API返回错误: {result.get('msg', '未知错误')}")
+            raise Exception(f"API error: {result.get('msg', 'Unknown error')}")
 
         # Return success data
         return result.get("data") if result.get("code") == 0 else None
 
     @classmethod
     def _should_retry(cls, exception: Exception) -> bool:
-        """判断异常是否应该重试"""
+        """Determine whether an exception should be retried"""
         # Network connection related errors
         if isinstance(
             exception, (httpx.ConnectError, httpx.TimeoutException, httpx.NetworkError)
@@ -114,7 +114,7 @@ class ManageApiClient:
 
     @classmethod
     async def _execute_async_request(cls, method: str, endpoint: str, **kwargs) -> Dict:
-        """带重试机制的异步请求执行器"""
+        """Async request executor with retry mechanism"""
         import asyncio
 
         retry_count = 0
@@ -128,7 +128,7 @@ class ManageApiClient:
                 if retry_count < cls.max_retries and cls._should_retry(e):
                     retry_count += 1
                     print(
-                        f"{method} {endpoint} 异步请求失败，将在 {cls.retry_delay:.1f} 秒后进行第 {retry_count} 次重试"
+                        f"{method} {endpoint} async request failed; retrying in {cls.retry_delay:.1f}s (attempt {retry_count})"
                     )
                     await asyncio.sleep(cls.retry_delay)
                     continue
@@ -138,7 +138,7 @@ class ManageApiClient:
 
     @classmethod
     def safe_close(cls):
-        """安全关闭所有异步连接池"""
+        """Safely close all async connection pools"""
         import asyncio
 
         for client in list(cls._async_clients.values()):
@@ -151,7 +151,7 @@ class ManageApiClient:
 
 
 async def get_server_config() -> Optional[Dict]:
-    """获取服务器基础配置"""
+    """Fetch base server configuration"""
     return await ManageApiClient._instance._execute_async_request(
         "POST", "/config/server-base"
     )
@@ -160,7 +160,7 @@ async def get_server_config() -> Optional[Dict]:
 async def get_agent_models(
     mac_address: str, client_id: str, selected_module: Dict
 ) -> Optional[Dict]:
-    """获取代理模型配置"""
+    """Fetch agent model configuration"""
     return await ManageApiClient._instance._execute_async_request(
         "POST",
         "/config/agent-models",
@@ -173,21 +173,21 @@ async def get_agent_models(
 
 
 async def generate_and_save_chat_summary(session_id: str) -> Optional[Dict]:
-    """生成并保存聊天记录总结"""
+    """Generate and save chat history summary"""
     try:
         return await ManageApiClient._instance._execute_async_request(
             "POST",
             f"/agent/chat-summary/{session_id}/save",
         )
     except Exception as e:
-        print(f"生成并保存聊天记录总结失败: {e}")
+        print(f"Failed to generate and save chat summary: {e}")
         return None
 
 
 async def report(
     mac_address: str, session_id: str, chat_type: int, content: str, audio, report_time
 ) -> Optional[Dict]:
-    """异步聊天记录上报"""
+    """Report chat history asynchronously"""
     if not content or not ManageApiClient._instance:
         return None
     try:
@@ -206,7 +206,7 @@ async def report(
             },
         )
     except Exception as e:
-        print(f"TTS上报失败: {e}")
+        print(f"TTS report failed: {e}")
         return None
 
 

@@ -1,4 +1,4 @@
-"""IoT设备支持模块，提供IoT设备描述符和状态处理"""
+"""IoT device support module for IoT device descriptors and status handling"""
 
 import asyncio
 from config.logger import setup_logging
@@ -9,7 +9,7 @@ logger = setup_logging()
 
 
 async def handleIotDescriptors(conn, descriptors):
-    """处理物联网描述"""
+    """Handle IoT descriptors"""
     wait_max_time = 5
     while (
         not hasattr(conn, "func_handler")
@@ -19,7 +19,7 @@ async def handleIotDescriptors(conn, descriptors):
         await asyncio.sleep(1)
         wait_max_time -= 1
         if wait_max_time <= 0:
-            logger.bind(tag=TAG).debug("连接对象没有func_handler")
+            logger.bind(tag=TAG).debug("Connection object has no func_handler")
             return
 
     functions_changed = False
@@ -62,7 +62,7 @@ async def handleIotDescriptors(conn, descriptors):
 
 
 async def handleIotStatus(conn, states):
-    """处理物联网状态"""
+    """Handle IoT status"""
     for state in states:
         for key, value in conn.iot_descriptors.items():
             if key == state["name"]:
@@ -71,13 +71,13 @@ async def handleIotStatus(conn, states):
                         if property_item["name"] == k:
                             if type(v) != type(property_item["value"]):
                                 logger.bind(tag=TAG).error(
-                                    f"属性{property_item['name']}的值类型不匹配"
+                                    f"Value type mismatch for property {property_item['name']}"
                                 )
                                 break
                             else:
                                 property_item["value"] = v
                                 logger.bind(tag=TAG).info(
-                                    f"物联网状态更新: {key} , {property_item['name']} = {v}"
+                                    f"IoT status updated: {key}, {property_item['name']} = {v}"
                                 )
                             break
                 break

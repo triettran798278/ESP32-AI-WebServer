@@ -17,7 +17,7 @@ class AuthToken:
         self.encryption_key = self._derive_key(32)
 
     def _derive_key(self, length: int) -> bytes:
-        """派生固定长度的密钥"""
+        """Derive a fixed-length encryption key."""
         from cryptography.hazmat.primitives import hashes
         from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
@@ -33,7 +33,7 @@ class AuthToken:
         return kdf.derive(self.secret_key)
 
     def _encrypt_payload(self, payload: dict) -> str:
-        """使用AES-GCM加密整个payload"""
+        """Encrypt the entire payload using AES-GCM."""
         # Convert payload to JSON string
         payload_json = json.dumps(payload)
 
@@ -56,7 +56,7 @@ class AuthToken:
         return base64.urlsafe_b64encode(encrypted_data).decode()
 
     def _decrypt_payload(self, encrypted_data: str) -> dict:
-        """解密AES-GCM加密的payload"""
+        """Decrypt an AES-GCM encrypted payload."""
         # Decode Base64
         data = base64.urlsafe_b64decode(encrypted_data.encode())
         # Split components
@@ -78,9 +78,9 @@ class AuthToken:
 
     def generate_token(self, device_id: str) -> str:
         """
-        生成JWT token
-        :param device_id: 设备ID
-        :return: JWT token字符串
+        Generate a JWT token.
+        :param device_id: Device ID
+        :return: JWT token string
         """
         # Set expiration to 1 hour from now
         expire_time = datetime.now(timezone.utc) + timedelta(hours=1)
@@ -100,9 +100,9 @@ class AuthToken:
 
     def verify_token(self, token: str) -> Tuple[bool, Optional[str]]:
         """
-        验证token
-        :param token: JWT token字符串
-        :return: (是否有效, 设备ID)
+        Verify a JWT token.
+        :param token: JWT token string
+        :return: (is_valid, device_id)
         """
         try:
             # Verify outer JWT first (signature and expiration)

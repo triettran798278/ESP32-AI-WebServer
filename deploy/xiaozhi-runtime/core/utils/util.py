@@ -122,7 +122,7 @@ def get_ip_info(ip_addr, logger):
 
 
 def write_json_file(file_path, data):
-    """将数据写入 JSON 文件"""
+    """Write data to a JSON file."""
     with open(file_path, "w", encoding="utf-8") as file:
         json.dump(data, file, ensure_ascii=False, indent=4)
 
@@ -154,19 +154,19 @@ def remove_punctuation_and_length(text):
 
 
 def check_model_key(modelType, modelKey):
-    if "你" in modelKey:
-        return f"配置错误: {modelType} 的 API key 未设置,当前值为: {modelKey}"
+    if "\u4f60" in modelKey:
+        return f"Configuration error: API key for {modelType} is not set, current value: {modelKey}"
     return None
 
 
 def parse_string_to_list(value, separator=";"):
     """
-    将输入值转换为列表
+    Convert input value to a list.
     Args:
-        value: 输入值，可以是 None、字符串或列表
-        separator: 分隔符，默认为分号
+        value: Input value, which can be None, a string, or a list.
+        separator: Separator character, defaults to semicolon.
     Returns:
-        list: 处理后的列表
+        list: Processed list.
     """
     if value is None or value == "":
         return []
@@ -179,13 +179,13 @@ def parse_string_to_list(value, separator=";"):
 
 def check_ffmpeg_installed() -> bool:
     """
-    检查当前环境中是否已正确安装并可执行 ffmpeg。
+    Check whether ffmpeg is properly installed and executable in the current environment.
 
     Returns:
-        bool: 如果 ffmpeg 正常可用，返回 True；否则抛出 ValueError 异常。
+        bool: True if ffmpeg works properly; otherwise raises ValueError.
 
     Raises:
-        ValueError: 当检测到 ffmpeg 未安装或依赖缺失时，抛出详细的提示信息。
+        ValueError: Detailed error message when ffmpeg or its dependencies are missing.
     """
     try:
         # Try running ffmpeg command
@@ -202,7 +202,7 @@ def check_ffmpeg_installed() -> bool:
             return True
 
         # Treat missing version info as an error
-        raise ValueError("未检测到有效的 ffmpeg 版本输出。")
+        raise ValueError("Valid ffmpeg version output not detected.")
 
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
         # Extract error output
@@ -214,34 +214,34 @@ def check_ffmpeg_installed() -> bool:
 
         # Build base error message
         error_msg = [
-            "❌ 检测到 ffmpeg 无法正常运行。\n",
-            "建议您：",
-            "1. 确认已正确激活 conda 环境；",
-            "2. 查阅项目安装文档，了解如何在 conda 环境中安装 ffmpeg。\n",
+            "❌ Detected that ffmpeg cannot run properly.\n",
+            "Suggestions:",
+            "1. Confirm the conda environment is activated;",
+            "2. Check the project installation docs on installing ffmpeg in conda.\n",
         ]
 
         # Provide extra hints for specific error messages
         if "libiconv.so.2" in stderr_output:
-            error_msg.append("⚠️ 发现缺少依赖库：libiconv.so.2")
-            error_msg.append("解决方法：在当前 conda 环境中执行：")
+            error_msg.append("⚠️ Missing dependency library: libiconv.so.2")
+            error_msg.append("Solution: Run in the current conda environment:")
             error_msg.append("   conda install -c conda-forge libiconv\n")
         elif (
             "no such file or directory" in stderr_output
             and "ffmpeg" in stderr_output.lower()
         ):
-            error_msg.append("⚠️ 系统未找到 ffmpeg 可执行文件。")
-            error_msg.append("解决方法：在当前 conda 环境中执行：")
+            error_msg.append("⚠️ ffmpeg executable not found on system.")
+            error_msg.append("Solution: Run in the current conda environment:")
             error_msg.append("   conda install -c conda-forge ffmpeg\n")
         else:
-            error_msg.append("错误详情：")
-            error_msg.append(stderr_output or "未知错误。")
+            error_msg.append("Error details:")
+            error_msg.append(stderr_output or "Unknown error.")
 
         # Raise detailed exception
         raise ValueError("\n".join(error_msg)) from e
 
 
 def extract_json_from_string(input_string):
-    """提取字符串中的 JSON 部分"""
+    """Extract the JSON portion from a string."""
     pattern = r"(\{.*\})"
     match = re.search(pattern, input_string, re.DOTALL)  # Add re.DOTALL
     if match:
@@ -273,11 +273,11 @@ async def audio_to_data(
     audio_file_path: str, is_opus: bool = True, use_cache: bool = True
 ) -> list[bytes]:
     """
-    将音频文件转换为Opus/PCM编码的帧列表
+    Convert an audio file into a list of Opus/PCM encoded frames.
     Args:
-        audio_file_path: 音频文件路径
-        is_opus: 是否进行Opus编码
-        use_cache: 是否使用缓存
+        audio_file_path: Path to the audio file.
+        is_opus: Whether to encode as Opus.
+        use_cache: Whether to use caching.
     """
     from core.utils.cache.manager import cache_manager
     from core.utils.cache.config import CacheType
@@ -351,7 +351,7 @@ def audio_bytes_to_data_stream(
     audio_bytes, file_type, is_opus, callback: Callable[[Any], Any]
 ) -> None:
     """
-    直接用音频二进制数据转为opus/pcm数据，支持wav、mp3、p3
+    Convert raw audio binary bytes directly to Opus/PCM stream; supports wav, mp3, p3.
     """
     if file_type == "p3":
         # Decode directly with p3
@@ -396,7 +396,7 @@ def pcm_to_data_stream(raw_data, is_opus=True, callback: Callable[[Any], Any] = 
 
 def opus_datas_to_wav_bytes(opus_datas, sample_rate=16000, channels=1):
     """
-    将opus帧列表解码为wav字节流
+    Decode a list of Opus frames into WAV bytes.
     """
     decoder = opuslib_next.Decoder(sample_rate, channels)
     try:
@@ -476,11 +476,11 @@ def check_asr_update(before_config, new_config):
 
 def filter_sensitive_info(config: dict) -> dict:
     """
-    过滤配置中的敏感信息
+    Filter sensitive information from the configuration dictionary.
     Args:
-        config: 原始配置字典
+        config: Original configuration dictionary.
     Returns:
-        过滤后的配置字典
+        Filtered configuration dictionary.
     """
     sensitive_keys = [
         "api_key",
@@ -520,17 +520,17 @@ def filter_sensitive_info(config: dict) -> dict:
 
 
 def get_vision_url(config: dict) -> str:
-    """获取 vision URL
+    """Get the vision URL.
 
     Args:
-        config: 配置字典
+        config: Configuration dictionary.
 
     Returns:
-        str: vision URL
+        str: Vision URL.
     """
     server_config = config["server"]
     vision_explain = server_config.get("vision_explain", "")
-    if "你的" in vision_explain:
+    if "\u4f60\u7684" in vision_explain:
         local_ip = get_local_ip()
         port = int(server_config.get("http_port", 8003))
         vision_explain = f"http://{local_ip}:{port}/mcp/vision/explain"
@@ -539,13 +539,13 @@ def get_vision_url(config: dict) -> str:
 
 def is_valid_image_file(file_data: bytes) -> bool:
     """
-    检查文件数据是否为有效的图片格式
+    Check whether file data is a valid image format.
 
     Args:
-        file_data: 文件的二进制数据
+        file_data: Binary file data.
 
     Returns:
-        bool: 如果是有效的图片格式返回True，否则返回False
+        bool: True if it is a valid image format, False otherwise.
     """
     # Magic numbers (file headers) for common image formats
     image_signatures = {
@@ -575,13 +575,13 @@ def sanitize_tool_name(name: str) -> str:
 
 def validate_mcp_endpoint(mcp_endpoint: str) -> bool:
     """
-    校验MCP接入点格式
+    Validate MCP endpoint format.
 
     Args:
-        mcp_endpoint: MCP接入点字符串
+        mcp_endpoint: MCP endpoint string.
 
     Returns:
-        bool: 是否有效
+        bool: Whether the endpoint format is valid.
     """
     # 1. Check if it starts with ws
     if not mcp_endpoint.startswith("ws"):

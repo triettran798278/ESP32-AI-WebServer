@@ -37,9 +37,9 @@ def parse_response(res):
     protocol_version(4 bits), header_size(4 bits),
     message_type(4 bits), message_type_specific_flags(4 bits)
     serialization_method(4 bits) message_compression(4 bits)
-    reserved （8bits) 保留字段
-    header_extensions 扩展头(大小等于 8 * 4 * (header_size - 1) )
-    payload 类似与http 请求体
+    reserved (8 bits)
+    header_extensions (size = 8 * 4 * (header_size - 1))
+    payload (similar to HTTP request body)
     """
     protocol_version = res[0] >> 4
     header_size = res[0] & 0x0F
@@ -234,7 +234,7 @@ class ASRProvider(ASRProviderBase):
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """将语音数据转换为文本"""
+        """Convert speech audio data to text"""
 
         file_path = None
         try:
@@ -261,11 +261,11 @@ class ASRProvider(ASRProviderBase):
             text = await self._send_request(combined_pcm_data, segment_size)
             if text:
                 logger.bind(tag=TAG).debug(
-                    f"语音识别耗时: {time.time() - start_time:.3f}s | 结果: {text}"
+                    f"Speech recognition elapsed: {time.time() - start_time:.3f}s | result: {text}"
                 )
                 return text, file_path
             return "", file_path
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"语音识别失败: {e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"Speech recognition failed: {e}", exc_info=True)
             return "", file_path

@@ -46,7 +46,7 @@ class ASRProviderBase(ABC):
                 continue
             except Exception as e:
                 logger.bind(tag=TAG).error(
-                    f"处理ASR文本失败: {str(e)}, 类型: {type(e).__name__}, 堆栈: {traceback.format_exc()}"
+                    f"Failed to process ASR text: {str(e)}, type: {type(e).__name__}, traceback: {traceback.format_exc()}"
                 )
                 continue
 
@@ -75,7 +75,7 @@ class ASRProviderBase(ABC):
 
     # Handle voice stop
     async def handle_voice_stop(self, conn, asr_audio_task: List[bytes]):
-        """并行处理ASR和声纹识别"""
+        """Run ASR and voiceprint recognition in parallel"""
         try:
             total_start_time = time.monotonic()
 
@@ -107,25 +107,25 @@ class ASRProviderBase(ABC):
 
             # Record recognition results - check for exceptions
             if isinstance(asr_result, Exception):
-                logger.bind(tag=TAG).error(f"ASR识别失败: {asr_result}")
+                logger.bind(tag=TAG).error(f"ASR recognition failed: {asr_result}")
                 raw_text = ""
             else:
                 raw_text, _ = asr_result
 
             if isinstance(voiceprint_result, Exception):
-                logger.bind(tag=TAG).error(f"声纹识别失败: {voiceprint_result}")
+                logger.bind(tag=TAG).error(f"Voiceprint recognition failed: {voiceprint_result}")
                 speaker_name = ""
             else:
                 speaker_name = voiceprint_result
 
             if raw_text:
-                logger.bind(tag=TAG).info(f"识别文本: {raw_text}")
+                logger.bind(tag=TAG).info(f"Recognized text: {raw_text}")
             if speaker_name:
-                logger.bind(tag=TAG).info(f"识别说话人: {speaker_name}")
+                logger.bind(tag=TAG).info(f"Recognized speaker: {speaker_name}")
 
             # Performance monitoring
             total_time = time.monotonic() - total_start_time
-            logger.bind(tag=TAG).debug(f"总处理耗时: {total_time:.3f}s")
+            logger.bind(tag=TAG).debug(f"Total processing time: {total_time:.3f}s")
 
             # Check text length
             text_len, _ = remove_punctuation_and_length(raw_text)
@@ -140,12 +140,12 @@ class ASRProviderBase(ABC):
                 enqueue_asr_report(conn, enhanced_text, asr_audio_task)
                 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"处理语音停止失败: {e}")
+            logger.bind(tag=TAG).error(f"Failed to handle voice stop: {e}")
             import traceback
-            logger.bind(tag=TAG).debug(f"异常详情: {traceback.format_exc()}")
+            logger.bind(tag=TAG).debug(f"Exception details: {traceback.format_exc()}")
 
     def _build_enhanced_text(self, text: str, speaker_name: Optional[str]) -> str:
-        """构建包含说话人信息的文本"""
+        """Build text payload with speaker metadata"""
         if speaker_name and speaker_name.strip():
             return json.dumps({
                 "speaker": speaker_name,
@@ -155,9 +155,9 @@ class ASRProviderBase(ABC):
             return text
 
     def _pcm_to_wav(self, pcm_data: bytes) -> bytes:
-        """将PCM数据转换为WAV格式"""
+        """Convert PCM data to WAV format"""
         if len(pcm_data) == 0:
-            logger.bind(tag=TAG).warning("PCM数据为空，无法转换WAV")
+            logger.bind(tag=TAG).warning("PCM data is empty, cannot convert to WAV")
             return b""
         
         # Ensure data length is even (16-bit audio)
@@ -178,14 +178,14 @@ class ASRProviderBase(ABC):
             
             return wav_data
         except Exception as e:
-            logger.bind(tag=TAG).error(f"WAV转换失败: {e}")
+            logger.bind(tag=TAG).error(f"WAV conversion failed: {e}")
             return b""
 
     def stop_ws_connection(self):
         pass
 
     def save_audio_to_file(self, pcm_data: List[bytes], session_id: str) -> str:
-        """PCM数据保存为WAV文件"""
+        """Save PCM data as a WAV file"""
         module_name = __name__.split(".")[-1]
         file_name = f"asr_{module_name}_{session_id}_{uuid.uuid4()}.wav"
         file_path = os.path.join(self.output_dir, file_name)
@@ -202,12 +202,12 @@ class ASRProviderBase(ABC):
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """将语音数据转换为文本"""
+        """Convert speech audio data to text"""
         pass
 
     @staticmethod
     def decode_opus(opus_data: List[bytes]) -> List[bytes]:
-        """将Opus音频数据解码为PCM数据"""
+        """Decode Opus audio data into PCM data"""
         decoder = None
         try:
             decoder = opuslib_next.Decoder(16000, 1)
@@ -224,18 +224,18 @@ class ASRProviderBase(ABC):
                         pcm_data.append(pcm_frame)
                         
                 except opuslib_next.OpusError as e:
-                    logger.bind(tag=TAG).warning(f"Opus解码错误，跳过数据包 {i}: {e}")
+                    logger.bind(tag=TAG).warning(f"Opus decode error, skipping packet {i}: {e}")
                 except Exception as e:
-                    logger.bind(tag=TAG).error(f"音频处理错误，数据包 {i}: {e}")
+                    logger.bind(tag=TAG).error(f"Audio processing error, packet {i}: {e}")
             
             return pcm_data
             
         except Exception as e:
-            logger.bind(tag=TAG).error(f"音频解码过程发生错误: {e}")
+            logger.bind(tag=TAG).error(f"Audio decoding error: {e}")
             return []
         finally:
             if decoder is not None:
                 try:
                     del decoder
                 except Exception as e:
-                    logger.bind(tag=TAG).debug(f"释放decoder资源时出错: {e}")
+                    logger.bind(tag=TAG).debug(f"Error releasing decoder resources: {e}")

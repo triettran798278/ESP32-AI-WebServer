@@ -10,8 +10,8 @@ _logger_initialized = False
 
 
 def get_module_abbreviation(module_name, module_dict):
-    """获取模块名称的缩写，如果为空则返回00
-    如果名称中包含下划线，则返回下划线后面的前两个字符
+    """Get module name abbreviation, returning '00' if empty.
+    If the name contains an underscore, return the first two characters after the last underscore.
     """
     module_value = module_dict.get(module_name, "")
     if not module_value:
@@ -23,7 +23,7 @@ def get_module_abbreviation(module_name, module_dict):
 
 
 def build_module_string(selected_module):
-    """构建模块字符串"""
+    """Build module abbreviation string"""
     return (
         get_module_abbreviation("VAD", selected_module)
         + get_module_abbreviation("ASR", selected_module)
@@ -36,7 +36,7 @@ def build_module_string(selected_module):
 
 
 def formatter(record):
-    """为没有 tag 的日志添加默认值，并处理动态模块字符串"""
+    """Set default tag for logs without one and process dynamic module string"""
     record["extra"].setdefault("tag", record["name"])
     # Use default if selected_module is not set
     record["extra"].setdefault("selected_module", "00000000000000")
@@ -47,7 +47,7 @@ def formatter(record):
 
 def setup_logging():
     check_config_file()
-    """从配置文件中读取日志配置，并设置日志输出格式和级别"""
+    """Read logging settings from config file and configure format and level"""
     config = load_config()
     log_config = config["log"]
     global _logger_initialized
@@ -110,5 +110,5 @@ def setup_logging():
 
 
 def create_connection_logger(selected_module_str):
-    """为连接创建独立的日志器，绑定特定的模块字符串"""
+    """Create a dedicated logger for a connection bound to a specific module string"""
     return logger.bind(selected_module=selected_module_str)

@@ -293,3 +293,48 @@ class DeviceAgentChatTests(unittest.IsolatedAsyncioTestCase):
             result = await bridge.run_agent_chat(agent, bridge.AgentChatRequest(message='get device credentials'))
         self.assertEqual(result['reply'], 'Access to device credentials is not permitted.')
         self.assertEqual(len(result['tool_calls']), 6)
+
+    async def test_routes_deepseek_model_using_env_api_key(self):
+        agent = {'id': 'agent-a', 'language': 'vi', 'llm': {'model': 'deepseek-chat'}}
+        reply_payload = {'choices': [{'message': {'content': 'Xin chào!'}}]}
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = reply_payload
+        fake = AsyncMock()
+        fake.post.return_value = resp
+        context = MagicMock()
+        context.__aenter__ = AsyncMock(return_value=fake)
+        context.__aexit__ = AsyncMock(return_value=False)
+        with patch.dict('os.environ', {'DEEPSEEK_API_KEY': 'sk-test-deepseek'}, clear=False), \
+                patch('httpx.AsyncClient', return_value=context):
+            result = await bridge.run_agent_chat(agent, bridge.AgentChatRequest(message='xin chào'))
+        self.assertEqual(result['reply'], 'Xin chào!')
+        call = fake.post.await_args
+        self.assertEqual(call.args[0], 'https://api.deepseek.com/v1/chat/completions')
+        self.assertEqual(call.kwargs['headers'], {'Authorization': 'Bearer sk-test-deepseek'})
+        self.assertEqual(call.kwargs['json']['model'], 'deepseek-chat')
+
+    async def test_keeps_ollama_route_for_qwen_even_when_deepseek_key_is_set(self):
+        agent = {'id': 'agent-a', 'language': 'vi', 'llm': {'model': 'qwen2.5:3b-instruct'}}
+        reply_payload = {'choices': [{'message': {'content': 'Chào bạn!'}}]}
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = reply_payload
+        fake = AsyncMock()
+        fake.post.return_value = resp
+        context = MagicMock()
+        context.__aenter__ = AsyncMock(return_value=fake)
+        context.__aexit__ = AsyncMock(return_value=False)
+        with patch.dict('os.environ', {'DEEPSEEK_API_KEY': 'sk-test-deepseek', 'OLLAMA_URL': 'http://ollama:11434'}, clear=False), \
+                patch('httpx.AsyncClient', return_value=context):
+            result = await bridge.run_agent_chat(agent, bridge.AgentChatRequest(message='xin chào'))
+        self.assertEqual(result['reply'], 'Chào bạn!')
+        call = fake.post.await_args
+        self.assertEqual(call.args[0], 'http://ollama:11434/v1/chat/completions')
+        self.assertEqual(call.kwargs['headers'], {})
+        self.assertEqual(call.kwargs['json']['model'], 'qwen2.5:3b-instruct')
+
+    async def test_deepseek_model_requires_api_key(self):
+        agent = {'id': 'agent-a', 'language': 'vi', 'llm': {'model': 'deepseek-chat'}}
+        with patch.dict('os.environ', {'DEEPSEEK_API_KEY': ''}, clear=False):
+            with self.assertRaises(bridge.HTTPException) as ctx:
+                await bridge.run_agent_chat(agent, bridge.AgentChatRequest(message='xin chào'))
+        self.assertEqual(ctx.exception.status_code, 503)

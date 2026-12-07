@@ -38,7 +38,7 @@ class LLMProvider(LLMProviderBase):
                         dialogue_copy[i]["content"] = (
                             "/no_think " + dialogue_copy[i]["content"]
                         )
-                        logger.bind(tag=TAG).debug(f"为qwen3模型添加/no_think指令")
+                        logger.bind(tag=TAG).debug(f"Added /no_think directive for qwen3 model")
                         break
 
                 # Use modified dialogue
@@ -91,7 +91,7 @@ class LLMProvider(LLMProviderBase):
 
         except Exception as e:
             logger.bind(tag=TAG).error(f"Error in Ollama response generation: {e}")
-            yield "【Ollama服务响应异常】"
+            yield "[Ollama service response error]"
 
     def response_with_functions(self, session_id, dialogue, functions=None):
         try:
@@ -107,7 +107,7 @@ class LLMProvider(LLMProviderBase):
                         dialogue_copy[i]["content"] = (
                             "/no_think " + dialogue_copy[i]["content"]
                         )
-                        logger.bind(tag=TAG).debug(f"为qwen3模型添加/no_think指令")
+                        logger.bind(tag=TAG).debug(f"Added /no_think directive for qwen3 model")
                         break
 
                 # Use modified dialogue
@@ -172,4 +172,4 @@ class LLMProvider(LLMProviderBase):
 
         except Exception as e:
             logger.bind(tag=TAG).error(f"Error in Ollama function call: {e}")
-            yield f"【Ollama服务响应异常: {str(e)}】", None
+            yield f"[Ollama service response error: {str(e)}]", None

@@ -1,4 +1,4 @@
-"""服务端插件工具执行器"""
+"""Server plugin tool executor"""
 
 from typing import Dict, Any
 from ..base import ToolType, ToolDefinition, ToolExecutor
@@ -6,7 +6,7 @@ from plugins_func.register import all_function_registry, Action, ActionResponse
 
 
 class ServerPluginExecutor(ToolExecutor):
-    """服务端插件工具执行器"""
+    """Server plugin tool executor"""
 
     def __init__(self, conn):
         self.conn = conn
@@ -15,11 +15,11 @@ class ServerPluginExecutor(ToolExecutor):
     async def execute(
         self, conn, tool_name: str, arguments: Dict[str, Any]
     ) -> ActionResponse:
-        """执行服务端插件工具"""
+        """Execute a server plugin tool"""
         func_item = all_function_registry.get(tool_name)
         if not func_item:
             return ActionResponse(
-                action=Action.NOTFOUND, response=f"插件函数 {tool_name} 不存在"
+                action=Action.NOTFOUND, response=f"Plugin function {tool_name} does not exist"
             )
 
         try:
@@ -47,7 +47,7 @@ class ServerPluginExecutor(ToolExecutor):
             )
 
     def get_tools(self) -> Dict[str, ToolDefinition]:
-        """获取所有注册的服务端插件工具"""
+        """Get all registered server plugin tools"""
         tools = {}
 
         # Required functions
@@ -93,5 +93,5 @@ class ServerPluginExecutor(ToolExecutor):
         return tools
 
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定的服务端插件工具"""
+        """Check whether the specified server plugin tool exists"""
         return tool_name in all_function_registry

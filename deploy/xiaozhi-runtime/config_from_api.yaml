@@ -16,7 +16,7 @@ server:
   # When deploying with Docker or on a public network (with SSL/domain), auto-generation may be inaccurate
   # For Docker deployments, set vision_explain to a LAN address
   # For public network deployments, set vision_explain to a public address
-  vision_explain: http://你的ip或者域名:端口号/mcp/vision/explain
+  vision_explain: http://YOUR_IP_OR_DOMAIN:PORT/mcp/vision/explain
 manager-api:
   # Your manager-api URL, preferably a LAN IP
   # For Docker deployments, set this to http://xiaozhi-esp32-server-web:8002/xiaozhi

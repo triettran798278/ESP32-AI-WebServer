@@ -58,14 +58,14 @@ class LLMProvider(LLMProviderBase):
             if speech:
                 yield speech
             else:
-                logger.bind(tag=TAG).warning("API 返回数据中没有 speech 内容")
+                logger.bind(tag=TAG).warning("No speech content in API response data")
 
         except RequestException as e:
-            logger.bind(tag=TAG).error(f"HTTP 请求错误: {e}")
+            logger.bind(tag=TAG).error(f"HTTP request error: {e}")
         except Exception as e:
-            logger.bind(tag=TAG).error(f"生成响应时出错: {e}")
+            logger.bind(tag=TAG).error(f"Error generating response: {e}")
 
     def response_with_functions(self, session_id, dialogue, functions=None):
         logger.bind(tag=TAG).error(
-            f"homeassistant不支持（function call），建议使用其他意图识别"
+            f"Home Assistant does not support function calling; consider using another intent provider"
         )

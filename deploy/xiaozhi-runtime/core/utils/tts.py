@@ -36,12 +36,12 @@ def create_instance(class_name, *args, **kwargs):
             sys.modules[lib_name] = importlib.import_module(f'{lib_name}')
         return sys.modules[lib_name].TTSProvider(*args, **kwargs)
 
-    raise ValueError(f"不支持的TTS类型: {class_name}，请检查该配置的type是否设置正确")
+    raise ValueError(f"Unsupported TTS type: {class_name}, please check whether the type in config is set correctly")
 
 
 class MarkdownCleaner:
     """
-    封装 Markdown 清理逻辑：直接用 MarkdownCleaner.clean_markdown(text) 即可
+    Markdown cleaning utility: call MarkdownCleaner.clean_markdown(text) directly.
     """
     # Formula characters
     NORMAL_FORMULA_CHARS = re.compile(r'[a-zA-Z\\^_{}\+\-\(\)\[\]=]')
@@ -49,9 +49,9 @@ class MarkdownCleaner:
     @staticmethod
     def _replace_inline_dollar(m: re.Match) -> str:
         """
-        只要捕获到完整的 "$...$":
-          - 如果内部有典型公式字符 => 去掉两侧 $
-          - 否则 (纯数字/货币等) => 保留 "$...$"
+        When a complete "$...$" block is matched:
+          - If it contains typical formula characters, strip the outer $.
+          - Otherwise (plain numbers/currency), keep "$...$".
         """
         content = m.group(1)
         if MarkdownCleaner.NORMAL_FORMULA_CHARS.search(content):
@@ -62,7 +62,7 @@ class MarkdownCleaner:
     @staticmethod
     def _replace_table_block(match: re.Match) -> str:
         """
-        当匹配到一个整段表格块时，回调该函数。
+        Callback invoked when a complete Markdown table block is matched.
         """
         block_text = match.group('table_block')
         lines = block_text.strip('\n').split('\n')
@@ -86,9 +86,9 @@ class MarkdownCleaner:
         if len(parsed_table) == 1:
             # Single row only
             only_line_str = ", ".join(parsed_table[0])
-            lines_for_tts.append(f"单行表格：{only_line_str}")
+            lines_for_tts.append(f"Single-row table: {only_line_str}")
         else:
-            lines_for_tts.append(f"表头是：{', '.join(headers)}")
+            lines_for_tts.append(f"Table headers: {', '.join(headers)}")
             for i, row in enumerate(data_rows, start=1):
                 row_str_list = []
                 for col_index, cell_val in enumerate(row):
@@ -96,7 +96,7 @@ class MarkdownCleaner:
                         row_str_list.append(f"{headers[col_index]} = {cell_val}")
                     else:
                         row_str_list.append(cell_val)
-                lines_for_tts.append(f"第 {i} 行：{', '.join(row_str_list)}")
+                lines_for_tts.append(f"Row {i}: {', '.join(row_str_list)}")
 
         return "\n".join(lines_for_tts) + "\n"
 
@@ -126,7 +126,7 @@ class MarkdownCleaner:
     @staticmethod
     def clean_markdown(text: str) -> str:
         """
-        主入口方法：依序执行所有正则，移除或替换 Markdown 元素
+        Main entry point: execute all regexes in order to remove or replace Markdown elements.
         """
         # Check if text contains only ASCII/English and basic punctuation
         if text and all((c.isascii() or c.isspace() or c in punctuation_set) for c in text):

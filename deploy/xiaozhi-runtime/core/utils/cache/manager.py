@@ -1,5 +1,5 @@
 """
-全局缓存管理器
+Global cache manager.
 """
 
 import time
@@ -11,7 +11,7 @@ from .config import CacheConfig, CacheType
 
 
 class GlobalCacheManager:
-    """全局缓存管理器"""
+    """Global cache manager."""
 
     def __init__(self):
         self._logger = None
@@ -24,7 +24,7 @@ class GlobalCacheManager:
 
     @property
     def logger(self):
-        """延迟初始化 logger 以避免循环导入"""
+        """Lazily initialize logger to avoid circular imports."""
         if self._logger is None:
             from config.logger import setup_logging
 
@@ -32,7 +32,7 @@ class GlobalCacheManager:
         return self._logger
 
     def _get_cache_name(self, cache_type: CacheType, namespace: str = "") -> str:
-        """生成缓存名称"""
+        """Generate cache namespace name."""
         if namespace:
             return f"{cache_type.value}:{namespace}"
         return cache_type.value
@@ -40,7 +40,7 @@ class GlobalCacheManager:
     def _get_or_create_cache(
         self, cache_name: str, config: CacheConfig
     ) -> Dict[str, CacheEntry]:
-        """获取或创建缓存空间"""
+        """Get or create a cache store."""
         with self._global_lock:
             if cache_name not in self._caches:
                 self._caches[cache_name] = (
@@ -60,7 +60,7 @@ class GlobalCacheManager:
         ttl: Optional[float] = None,
         namespace: str = "",
     ) -> None:
-        """设置缓存值"""
+        """Set a cached value."""
         cache_name = self._get_cache_name(cache_type, namespace)
         config = self._configs.get(cache_name) or CacheConfig.for_type(cache_type)
         cache = self._get_or_create_cache(cache_name, config)
@@ -102,7 +102,7 @@ class GlobalCacheManager:
     def get(
         self, cache_type: CacheType, key: str, namespace: str = ""
     ) -> Optional[Any]:
-        """获取缓存值"""
+        """Get a cached value."""
         cache_name = self._get_cache_name(cache_type, namespace)
 
         if cache_name not in self._caches:
@@ -137,7 +137,7 @@ class GlobalCacheManager:
             return entry.value
 
     def delete(self, cache_type: CacheType, key: str, namespace: str = "") -> bool:
-        """删除缓存条目"""
+        """Delete a cache entry."""
         cache_name = self._get_cache_name(cache_type, namespace)
 
         if cache_name not in self._caches:
@@ -152,7 +152,7 @@ class GlobalCacheManager:
             return False
 
     def clear(self, cache_type: CacheType, namespace: str = "") -> None:
-        """清空指定缓存"""
+        """Clear the specified cache."""
         cache_name = self._get_cache_name(cache_type, namespace)
 
         if cache_name not in self._caches:
@@ -164,7 +164,7 @@ class GlobalCacheManager:
     def invalidate_pattern(
         self, cache_type: CacheType, pattern: str, namespace: str = ""
     ) -> int:
-        """按模式失效缓存条目"""
+        """Invalidate cache entries matching pattern."""
         cache_name = self._get_cache_name(cache_type, namespace)
 
         if cache_name not in self._caches:
@@ -182,7 +182,7 @@ class GlobalCacheManager:
         return deleted_count
 
     def _cleanup_expired(self, cache_name: str) -> int:
-        """清理过期条目"""
+        """Clean up expired entries."""
         if cache_name not in self._caches:
             return 0
 
@@ -198,7 +198,7 @@ class GlobalCacheManager:
         return deleted_count
 
     def _maybe_cleanup(self, cache_name: str):
-        """定期清理检查"""
+        """Periodic cleanup check."""
         config = self._configs.get(cache_name)
         if not config:
             return
@@ -209,7 +209,7 @@ class GlobalCacheManager:
             deleted = self._cleanup_expired(cache_name)
             if deleted > 0:
                 self._stats["cleanups"] += 1
-                self.logger.debug(f"清理缓存 {cache_name}: 删除 {deleted} 个过期条目")
+                self.logger.debug(f"Cleaned cache {cache_name}: removed {deleted} expired entries")
 
 
 # Create global cache manager instance

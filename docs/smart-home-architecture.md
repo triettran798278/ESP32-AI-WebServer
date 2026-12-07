@@ -10,8 +10,8 @@ The system separates local environmental sensing and relay actuation on **Tasmot
 flowchart LR
     Cloud["CoreIOT / ThingsBoard (app.coreiot.io)"]
     GW["PC Local IoT Gateway (:8090) + Mosquitto (:1883)"]
-    N1["Floor 1 Node (floor1 · MAC 30:ED:A0:29:54:4C)"]
-    N2["Floor 2 Node (floor2 · MAC 80:B5:4E:DE:ED:00)"]
+    N1["Gian 1 · Phòng khách (floor1 · MAC 30:ED:A0:29:54:4C)"]
+    N2["Gian 2 · Phòng ngủ (floor2 · MAC 80:B5:4E:DE:ED:00)"]
     ES3["ES3C28P Voice & T07 Webserver (:80 · MAC 1C:29:04:2F:15:F4)"]
     PB["XiaoZhi AI Stack (platform-bridge :8005 / xiaozhi-server :8003)"]
 
@@ -23,20 +23,20 @@ flowchart LR
 
 ### Node roles and physical devices
 
-Floor nodes run **Tasmota (`tasmota32s3-gateway`)** built with `USE_AHT2x` (DHT20 I2C sensor) and `USE_INNOLUX_BLE` (`xdrv_101_innolux_ble.ino`, InnoLab BLE light sensor), with ESP-NOW disabled. Actuator outputs map directly to Tasmota `Power1..Power3`.
+Floor nodes run **Tasmota (`tasmota32s3-gateway`)** built with `USE_AHT2x` (DHT20 I2C sensor) and `USE_INNOLUX_BLE` (`xdrv_101_innolux_ble.ino`, InnoLab BLE light sensor), with ESP-NOW disabled. Actuator outputs map directly to Tasmota `Power1..Power2` (`IO6` / `IO8`) on each room node of the 2-room house (`Gian 1 · Phòng khách`, `Gian 2 · Phòng ngủ`).
 
 | Kit | Firmware | MAC address | Role | Sensors, outputs & interfaces |
 | --- | --- | --- | --- | --- |
 | PC Local IoT Gateway | `iot-gateway/` + `eclipse-mosquitto:2` | Host LAN (`<HOST_IP>`) | Local MQTT aggregation, Web UI (`:8090`), CoreIOT Gateway sync, OTA server | `v1/gateway/*` MQTT, `GET /`, `GET /api/state`, `POST /api/control`, `GET /ota/*.bin` |
-| Floor 1 Node (`floor1`) | Tasmota `tasmota32s3-gateway` | `30:ED:A0:29:54:4C` | Floor 1 relay & sensor node (`tasmota-esp32s3-29544c`) | `Power1` (`porchLightOn`), `Power2` (`livingRoomLampOn`), `Power3` (`livingRoomFanOn`), optional I2C/BLE |
-| Floor 2 Node (`floor2`) | Tasmota `tasmota32s3-gateway` | `80:B5:4E:DE:ED:00` | Floor 2 sensor & relay node (`tasmota-esp32s3-deed00`) | DHT20 (`AHT2X` I2C), optional `InnoLux` BLE, `Power1` (`masterLightOn`), `Power2` (`bedroom2LightOn`), `Power3` (`bedroom2FanOn`) |
+| Gian 1 · Phòng khách (`floor1`) | Tasmota `tasmota32s3-gateway` | `30:ED:A0:29:54:4C` | Gian 1 · Phòng khách relay & sensor node (`tasmota-esp32s3-29544c`) | DHT20 (`AHT2X` I2C), optional `InnoLux` BLE, `Power1` (IO6 · `livingRoomLampOn`), `Power2` (IO8 · `livingRoomFanOn`) |
+| Gian 2 · Phòng ngủ (`floor2`) | Tasmota `tasmota32s3-gateway` | `80:B5:4E:DE:ED:00` | Gian 2 · Phòng ngủ relay & sensor node (`tasmota-esp32s3-deed00`) | DHT20 (`AHT2X` I2C), optional `InnoLux` BLE, `Power1` (IO6 · `bedroom2LightOn`), `Power2` (IO8 · `bedroom2FanOn`) |
 | `ES3C28P` | Custom ESP-IDF (`firmware/xiaozhi`) | `1C:29:04:2F:15:F4` | Standalone Voice AI, 2-tab LVGL Touch UI (`Voice \| Settings`), Local Webserver (`:80`) | ILI9341 240x320 LCD, FT6336 Touch, ES8311 Audio, `GET /`, `GET /api/state`, `POST /api/control`, `GET /api/bench` |
 
 ## PC Local IoT Gateway and CoreIOT flow
 
 1. **Local MQTT ingestion (`T08`):** Each Tasmota node connects over Wi-Fi to `iot-mosquitto` (`<HOST_IP>:1883`) and publishes `tele/<topic>/LWT`, `tele/<topic>/STATE`, `tele/<topic>/SENSOR` (`AHT2X` I2C and `InnoLux` BLE), `stat/<topic>/RESULT`, and `stat/<topic>/STATUS2`. Direct cloud MQTT on Tasmota is unused; all traffic passes through the PC Gateway.
-2. **CoreIOT Gateway synchronization (`T15`):** `local-iot-gateway` connects to `app.coreiot.io:1883` using the single gateway access token of `pc-iot-gateway` (`gateway: true`), registers child devices (`v1/gateway/connect` / `v1/gateway/disconnect`), uploads aggregated telemetry (`v1/gateway/telemetry`) and attributes (`v1/gateway/attributes`), and routes `v1/gateway/rpc` (`setAppliancePower`, `setPower1..3`, `getState`) and shared-attribute commands back to local Mosquitto.
-3. **Local Web Console (`T10`):** `http://<HOST_IP>:8090` monitors connection health, per-node I2C/BLE telemetry, `Power1..3` controls (operational even without internet), live packet logs, and Chapter 4 latency statistics (`Min / Avg / Max`).
+2. **CoreIOT Gateway synchronization (`T15`):** `local-iot-gateway` connects to `app.coreiot.io:1883` using the single gateway access token of `pc-iot-gateway` (`gateway: true`), registers child devices (`v1/gateway/connect` / `v1/gateway/disconnect`), uploads aggregated telemetry (`v1/gateway/telemetry`) and attributes (`v1/gateway/attributes`), and routes `v1/gateway/rpc` (`setAppliancePower`, `setPower1..2`, `getState`) and shared-attribute commands back to local Mosquitto.
+3. **Local Web Console (`T10`):** `http://<HOST_IP>:8090` monitors connection health, per-node I2C/BLE telemetry, `Power1..2` controls (with embedded 2-room 3D house view, operational even without internet), live packet logs, and Chapter 4 latency statistics (`Min / Avg / Max`).
 4. **CoreIOT OTA orchestration (`T14`):** When a firmware package (`tasmota32s3-gateway` `16.0.0` / `16.0.1`) is assigned on CoreIOT, `local-iot-gateway` receives `fw_title` and `fw_version` via `v1/gateway/attributes`, downloads and SHA256-verifies the binary from CoreIOT, serves it at `http://<HOST_IP>:8090/ota/<file>.bin`, triggers `OtaUrl` + `Upgrade 1` over local MQTT, and reports `fw_state` (`DOWNLOADING` → `VERIFIED` → `UPDATING` → `UPDATED`) and `last_ota_duration_s` once the node reconnects with the new version.
 
 ## Operational commands

@@ -1,4 +1,4 @@
-"""工具系统的类型定义"""
+"""Type definitions for the tool system"""
 
 from enum import Enum
 
@@ -8,7 +8,7 @@ from plugins_func.register import Action
 
 
 class ToolType(Enum):
-    """工具类型枚举"""
+    """Tool type enum"""
 
     SERVER_PLUGIN = "server_plugin"  # Server-side plugin
     SERVER_MCP = "server_mcp"  # Server-side MCP
@@ -19,7 +19,7 @@ class ToolType(Enum):
 
 @dataclass
 class ToolDefinition:
-    """工具定义"""
+    """Tool definition"""
 
     name: str  # Tool name
     description: Dict[str, Any]  # Tool description (OpenAI function-calling format)

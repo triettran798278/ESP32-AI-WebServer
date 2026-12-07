@@ -13,7 +13,7 @@ from core.providers.asr.dto.dto import InterfaceType
 TAG = __name__
 
 class ListenTextMessageHandler(TextMessageHandler):
-    """Listen消息处理器"""
+    """Listen message handler"""
 
     @property
     def message_type(self) -> TextMessageType:
@@ -23,7 +23,7 @@ class ListenTextMessageHandler(TextMessageHandler):
         if "mode" in msg_json:
             conn.client_listen_mode = msg_json["mode"]
             conn.logger.bind(tag=TAG).debug(
-                f"客户端拾音模式：{conn.client_listen_mode}"
+                f"Client listen mode: {conn.client_listen_mode}"
             )
         if msg_json["state"] == "start":
             conn.client_have_voice = True
@@ -66,8 +66,8 @@ class ListenTextMessageHandler(TextMessageHandler):
                 elif is_wakeup_words:
                     conn.just_woken_up = True
                     # Report text-only data (reuse ASR report without audio)
-                    enqueue_asr_report(conn, "嘿，你好呀", [])
-                    await startToChat(conn, "嘿，你好呀")
+                    enqueue_asr_report(conn, "Hey, hello there", [])
+                    await startToChat(conn, "Hey, hello there")
                 else:
                     conn.just_woken_up = True
                     # Report text-only data (reuse ASR report without audio)

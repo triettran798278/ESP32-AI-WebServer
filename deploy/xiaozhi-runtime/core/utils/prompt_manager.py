@@ -1,6 +1,6 @@
 """
-系统提示词管理器模块
-负责管理和更新系统提示词，包括快速初始化和异步增强功能
+System prompt manager module.
+Manages and updates system prompts, including fast initialization and async enrichment.
 """
 
 import os
@@ -11,13 +11,13 @@ from jinja2 import Template
 TAG = __name__
 
 WEEKDAY_MAP = {
-    "Monday": "星期一",
-    "Tuesday": "星期二",
-    "Wednesday": "星期三",
-    "Thursday": "星期四",
-    "Friday": "星期五",
-    "Saturday": "星期六",
-    "Sunday": "星期日",
+    "Monday": "Monday",
+    "Tuesday": "Tuesday",
+    "Wednesday": "Wednesday",
+    "Thursday": "Thursday",
+    "Friday": "Friday",
+    "Saturday": "Saturday",
+    "Sunday": "Sunday",
 }
 
 EMOJI_List = [
@@ -46,7 +46,7 @@ EMOJI_List = [
 
 
 class PromptManager:
-    """系统提示词管理器，负责管理和更新系统提示词"""
+    """System prompt manager responsible for managing and updating system prompts."""
 
     def __init__(self, config: Dict[str, Any], logger=None):
         self.config = config
@@ -68,7 +68,7 @@ class PromptManager:
         self._load_base_template()
 
     def _load_base_template(self):
-        """加载基础提示词模板"""
+        """Load the base prompt template."""
         try:
             template_path = self.config.get("prompt_template", None)
             if not template_path:
@@ -79,7 +79,7 @@ class PromptManager:
             cached_template = self.cache_manager.get(self.CacheType.CONFIG, cache_key)
             if cached_template is not None:
                 self.base_prompt_template = cached_template
-                self.logger.bind(tag=TAG).debug("从缓存加载基础提示词模板")
+                self.logger.bind(tag=TAG).debug("Loaded base prompt template from cache")
                 return
 
             # Cache miss; read from file
@@ -92,37 +92,37 @@ class PromptManager:
                     self.CacheType.CONFIG, cache_key, template_content
                 )
                 self.base_prompt_template = template_content
-                self.logger.bind(tag=TAG).debug("成功加载基础提示词模板并缓存")
+                self.logger.bind(tag=TAG).debug("Successfully loaded and cached base prompt template")
             else:
-                self.logger.bind(tag=TAG).warning(f"未找到{template_path}文件")
+                self.logger.bind(tag=TAG).warning(f"File {template_path} not found")
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"加载提示词模板失败: {e}")
+            self.logger.bind(tag=TAG).error(f"Failed to load prompt template: {e}")
 
     def get_quick_prompt(self, user_prompt: str, device_id: str = None) -> str:
-        """快速获取系统提示词（使用用户配置）"""
+        """Quickly get system prompt (using user configuration)."""
         device_cache_key = f"device_prompt:{device_id}"
         cached_device_prompt = self.cache_manager.get(
             self.CacheType.DEVICE_PROMPT, device_cache_key
         )
         if cached_device_prompt is not None:
-            self.logger.bind(tag=TAG).debug(f"使用设备 {device_id} 的缓存提示词")
+            self.logger.bind(tag=TAG).debug(f"Using cached prompt for device {device_id}")
             return cached_device_prompt
         else:
             self.logger.bind(tag=TAG).debug(
-                f"设备 {device_id} 无缓存提示词，使用传入的提示词"
+                f"No cached prompt for device {device_id}; using provided prompt"
             )
 
         # Use provided prompt and cache if device_id is present
         if device_id:
             device_cache_key = f"device_prompt:{device_id}"
             self.cache_manager.set(self.CacheType.CONFIG, device_cache_key, user_prompt)
-            self.logger.bind(tag=TAG).debug(f"设备 {device_id} 的提示词已缓存")
+            self.logger.bind(tag=TAG).debug(f"Cached prompt for device {device_id}")
 
-        self.logger.bind(tag=TAG).info(f"使用快速提示词: {user_prompt[:50]}...")
+        self.logger.bind(tag=TAG).info(f"Using quick prompt: {user_prompt[:50]}...")
         return user_prompt
 
     def _get_current_time_info(self) -> tuple:
-        """获取当前时间信息"""
+        """Get current time info."""
         from .current_time import (
             get_current_date,
             get_current_weekday,
@@ -136,7 +136,7 @@ class PromptManager:
         return today_date, today_weekday, lunar_date
 
     def _get_location_info(self, client_ip: str) -> str:
-        """获取位置信息"""
+        """Get location info."""
         try:
             # Check cache first
             cached_location = self.cache_manager.get(self.CacheType.LOCATION, client_ip)
@@ -147,18 +147,18 @@ class PromptManager:
             from core.utils.util import get_ip_info
 
             ip_info = get_ip_info(client_ip, self.logger)
-            city = ip_info.get("city", "未知位置")
+            city = ip_info.get("city", "Unknown location")
             location = f"{city}"
 
             # Store in cache
             self.cache_manager.set(self.CacheType.LOCATION, client_ip, location)
             return location
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"获取位置信息失败: {e}")
-            return "未知位置"
+            self.logger.bind(tag=TAG).error(f"Failed to get location info: {e}")
+            return "Unknown location"
 
     def _get_weather_info(self, conn, location: str) -> str:
-        """获取天气信息"""
+        """Get weather info."""
         try:
             # Check cache first
             cached_weather = self.cache_manager.get(self.CacheType.WEATHER, location)
@@ -175,14 +175,14 @@ class PromptManager:
                 weather_report = result.result
                 self.cache_manager.set(self.CacheType.WEATHER, location, weather_report)
                 return weather_report
-            return "天气信息获取失败"
+            return "Failed to get weather info"
 
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"获取天气信息失败: {e}")
-            return "天气信息获取失败"
+            self.logger.bind(tag=TAG).error(f"Failed to get weather info: {e}")
+            return "Failed to get weather info"
 
     def update_context_info(self, conn, client_ip: str):
-        """同步更新上下文信息"""
+        """Synchronously update context info."""
         try:
             local_address = ""
             if (
@@ -211,15 +211,15 @@ class PromptManager:
                 else:
                     self.context_data = ""
                 
-            self.logger.bind(tag=TAG).debug(f"上下文信息更新完成")
+            self.logger.bind(tag=TAG).debug("Context info update completed")
 
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"更新上下文信息失败: {e}")
+            self.logger.bind(tag=TAG).error(f"Failed to update context info: {e}")
 
     def build_enhanced_prompt(
         self, user_prompt: str, device_id: str, client_ip: str = None, *args, **kwargs
     ) -> str:
-        """构建增强的系统提示词"""
+        """Build the enhanced system prompt."""
         if not self.base_prompt_template:
             return user_prompt
 
@@ -266,10 +266,10 @@ class PromptManager:
                 self.CacheType.DEVICE_PROMPT, device_cache_key, enhanced_prompt
             )
             self.logger.bind(tag=TAG).info(
-                f"构建增强提示词成功，长度: {len(enhanced_prompt)}"
+                f"Built enhanced prompt successfully, length: {len(enhanced_prompt)}"
             )
             return enhanced_prompt
 
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"构建增强提示词失败: {e}")
+            self.logger.bind(tag=TAG).error(f"Failed to build enhanced prompt: {e}")
             return user_prompt

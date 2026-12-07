@@ -5,18 +5,18 @@ import time
 
 
 class AuthenticationError(Exception):
-    """认证异常"""
+    """Authentication exception"""
 
     pass
 
 
 class AuthManager:
     """
-    统一授权认证管理器
-    生成与验证 client_id device_id token（HMAC-SHA256）认证三元组
-    token 中不含明文 client_id/device_id，只携带签名 + 时间戳; client_id/device_id在连接时传递
-    在 MQTT 中 client_id: client_id, username: device_id, password: token
-    在 Websocket 中，header:{Device-ID: device_id, Client-ID: client_id, Authorization: Bearer token, ......}
+    Unified authorization and authentication manager.
+    Generates and verifies client_id/device_id/token (HMAC-SHA256) authentication triples.
+    The token contains no plaintext client_id/device_id, only signature + timestamp; client_id/device_id are passed on connect.
+    In MQTT: client_id: client_id, username: device_id, password: token
+    In WebSocket: headers: {Device-ID: device_id, Client-ID: client_id, Authorization: Bearer token, ...}
     """
 
     def __init__(self, secret_key: str, expire_seconds: int = 60 * 60 * 24 * 30):
@@ -27,7 +27,7 @@ class AuthManager:
         self.secret_key = secret_key
 
     def _sign(self, content: str) -> str:
-        """HMAC-SHA256签名并Base64编码"""
+        """Sign with HMAC-SHA256 and Base64-encode"""
         sig = hmac.new(
             self.secret_key.encode("utf-8"), content.encode("utf-8"), hashlib.sha256
         ).digest()
@@ -35,12 +35,12 @@ class AuthManager:
 
     def generate_token(self, client_id: str, username: str) -> str:
         """
-        生成 token
+        Generate token
         Args:
-            client_id: 设备连接ID
-            username: 设备用户名（通常为deviceId）
+            client_id: Device connection ID
+            username: Device username (usually deviceId)
         Returns:
-            str: token字符串
+            str: Token string
         """
         ts = int(time.time())
         content = f"{client_id}|{username}|{ts}"
@@ -51,11 +51,11 @@ class AuthManager:
 
     def verify_token(self, token: str, client_id: str, username: str) -> bool:
         """
-        验证token有效性
+        Verify token validity
         Args:
-            token: 客户端传入的token
-            client_id: 连接使用的client_id
-            username: 连接使用的username
+            token: Token passed by the client
+            client_id: client_id used for the connection
+            username: username used for the connection
         """
         try:
             sig_part, ts_str = token.split(".")

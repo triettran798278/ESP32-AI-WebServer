@@ -2,7 +2,7 @@ import struct
 
 def decode_opus_from_file(input_file):
     """
-    从p3文件中解码 Opus 数据，并返回一个 Opus 数据包的列表以及总时长。
+    Decode Opus data from a p3 file and return a list of Opus packets and total duration.
     """
     opus_datas = []
     total_frames = 0
@@ -34,7 +34,7 @@ def decode_opus_from_file(input_file):
 
 def decode_opus_from_bytes(input_bytes):
     """
-    从p3二进制数据中解码 Opus 数据，并返回一个 Opus 数据包的列表以及总时长。
+    Decode Opus data from p3 binary bytes and return a list of Opus packets and total duration.
     """
     import io
     opus_datas = []

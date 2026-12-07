@@ -37,10 +37,10 @@ export class UIController {
         element.textContent = text;
         element.removeAttribute('style');
         element.classList.remove('connected');
-        if (text.includes('已连接')) {
+        if (text.includes('Connected') && !text.includes('Disconnected')) {
             element.classList.add('connected');
         }
-        console.log('更新状态:', text, '类列表:', element.className, '样式属性:', element.getAttribute('style'));
+        console.log('Update status:', text, 'classes:', element.className, 'style:', element.getAttribute('style'));
     }
 
     // Update connection status UI
@@ -53,16 +53,16 @@ export class UIController {
         const recordButton = document.getElementById('recordButton');
 
         if (isConnected) {
-            this.updateStatusDisplay(connectionStatus, '● WS已连接');
-            this.updateStatusDisplay(otaStatus, '● OTA已连接');
-            connectButton.textContent = '断开';
+            this.updateStatusDisplay(connectionStatus, '● WS Connected');
+            this.updateStatusDisplay(otaStatus, '● OTA Connected');
+            connectButton.textContent = 'Disconnect';
             messageInput.disabled = false;
             sendTextButton.disabled = false;
             recordButton.disabled = false;
         } else {
-            this.updateStatusDisplay(connectionStatus, '● WS未连接');
-            this.updateStatusDisplay(otaStatus, '● OTA未连接');
-            connectButton.textContent = '连接';
+            this.updateStatusDisplay(connectionStatus, '● WS Disconnected');
+            this.updateStatusDisplay(otaStatus, '● OTA Disconnected');
+            connectButton.textContent = 'Connect';
             messageInput.disabled = true;
             sendTextButton.disabled = true;
             recordButton.disabled = true;
@@ -75,10 +75,10 @@ export class UIController {
     updateRecordButtonState(isRecording, seconds = 0) {
         const recordButton = document.getElementById('recordButton');
         if (isRecording) {
-            recordButton.textContent = `停止录音 ${seconds.toFixed(1)}秒`;
+            recordButton.textContent = `Stop Recording ${seconds.toFixed(1)}s`;
             recordButton.classList.add('recording');
         } else {
-            recordButton.textContent = '开始录音';
+            recordButton.textContent = 'Start Recording';
             recordButton.classList.remove('recording');
         }
         recordButton.disabled = false;
@@ -94,15 +94,15 @@ export class UIController {
 
         if (isSpeaking === null) {
             // Offline state
-            sessionStatus.innerHTML = bgHtml + '<span style="position: relative; z-index: 1;"><span class="emoji-large">😶</span> 小智离线中</span>';
+            sessionStatus.innerHTML = bgHtml + '<span style="position: relative; z-index: 1;"><span class="emoji-large">😶</span> XiaoZhi Offline</span>';
             sessionStatus.className = 'status offline';
         } else if (isSpeaking) {
             // Speaking
-            sessionStatus.innerHTML = bgHtml + '<span style="position: relative; z-index: 1;"><span class="emoji-large">😶</span> 小智说话中</span>';
+            sessionStatus.innerHTML = bgHtml + '<span style="position: relative; z-index: 1;"><span class="emoji-large">😶</span> XiaoZhi Speaking</span>';
             sessionStatus.className = 'status speaking';
         } else {
             // Listening
-            sessionStatus.innerHTML = bgHtml + '<span style="position: relative; z-index: 1;"><span class="emoji-large">😶</span> 小智聆听中</span>';
+            sessionStatus.innerHTML = bgHtml + '<span style="position: relative; z-index: 1;"><span class="emoji-large">😶</span> XiaoZhi Listening</span>';
             sessionStatus.className = 'status listening';
         }
     }
@@ -274,7 +274,7 @@ export class UIController {
             deviceNameInput.disabled = !this.isEditing;
             clientIdInput.disabled = !this.isEditing;
 
-            toggleButton.textContent = this.isEditing ? '确定' : '编辑';
+            toggleButton.textContent = this.isEditing ? 'Confirm' : 'Edit';
 
             if (!this.isEditing) {
                 saveConfig();

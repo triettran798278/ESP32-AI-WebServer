@@ -81,7 +81,7 @@ export class StreamingContext {
 
     // Clear all audio buffers
     clearAllBuffers() {
-        log('清空所有音频缓冲', 'info');
+        log('Clearing all audio buffers', 'info');
 
         // Clear all queues (use clear() to keep object reference)
         this.audioBufferQueue.clear();
@@ -105,16 +105,16 @@ export class StreamingContext {
         this.scheduledEndTime = this.audioContext.currentTime;
         this.totalSamples = 0;
 
-        log('音频缓冲已清空', 'success');
+        log('Audio buffers cleared', 'success');
     }
 
     // Decode Opus data to PCM
     async decodeOpusFrames() {
         if (!this.opusDecoder) {
-            log('Opus解码器未初始化，无法解码', 'error');
+            log('Opus decoder not initialized, cannot decode', 'error');
             return;
         } else {
-            log('Opus解码器启动', 'info');
+            log('Opus decoder started', 'info');
         }
 
         while (true) {
@@ -132,7 +132,7 @@ export class StreamingContext {
                         }
                     }
                 } catch (error) {
-                    log("Opus解码失败: " + error.message, 'error');
+                    log("Opus decode failed: " + error.message, 'error');
                 }
             }
 
@@ -143,7 +143,7 @@ export class StreamingContext {
                 }
                 this.totalSamples += decodedSamples.length;
             } else {
-                log('没有成功解码的样本', 'warning');
+                log('No samples decoded successfully', 'warning');
             }
             await this.getPendingAudioBufferQueue();
         }
@@ -185,7 +185,7 @@ export class StreamingContext {
                 // Connect directly to output
                 this.source.connect(this.audioContext.destination);
 
-                log(`调度播放 ${currentSamples.length} 个样本，约 ${(currentSamples.length / this.sampleRate).toFixed(2)} 秒`, 'debug');
+                log(`Scheduled ${currentSamples.length} samples (~${(currentSamples.length / this.sampleRate).toFixed(2)}s)`, 'debug');
                 this.source.start(startTime);
 
                 // Update scheduled time for next audio chunk

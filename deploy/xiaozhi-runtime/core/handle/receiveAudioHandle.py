@@ -49,7 +49,7 @@ async def startToChat(conn, text):
             if "speaker" in data and "content" in data:
                 speaker_name = data["speaker"]
                 actual_text = data["content"]
-                conn.logger.bind(tag=TAG).info(f"解析到说话人信息: {speaker_name}")
+                conn.logger.bind(tag=TAG).info(f"Parsed speaker info: {speaker_name}")
 
                 # Use raw JSON text directly without unwrapping
                 actual_text = text
@@ -108,19 +108,19 @@ async def no_voice_close_connect(conn, have_voice):
             conn.client_abort = False
             end_prompt = conn.config.get("end_prompt", {})
             if end_prompt and end_prompt.get("enable", True) is False:
-                conn.logger.bind(tag=TAG).info("结束对话，无需发送结束提示语")
+                conn.logger.bind(tag=TAG).info("Ending conversation without sending farewell prompt")
                 await conn.close()
                 return
             prompt = end_prompt.get("prompt")
             if not prompt:
-                prompt = "请你以```时间过得真快```未来头，用富有感情、依依不舍的话来结束这场对话吧。！"
+                prompt = 'Please start with "Time flies so fast" and end this conversation with warm, fond farewell words.'
             await startToChat(conn, prompt)
 
 
 async def max_out_size(conn):
     # Play prompt for exceeding max output character limit
     conn.client_abort = False
-    text = "不好意思，我现在有点事情要忙，明天这个时候我们再聊，约好了哦！明天不见不散，拜拜！"
+    text = "Sorry, I'm a bit busy right now. Let's talk again at this time tomorrow—it's a deal! See you tomorrow, bye!"
     await send_stt_message(conn, text)
     file_path = "config/assets/max_output_size.wav"
     opus_packets = await audio_to_data(file_path)
@@ -132,12 +132,12 @@ async def check_bind_device(conn):
     if conn.bind_code:
         # Ensure bind_code is 6 digits
         if len(conn.bind_code) != 6:
-            conn.logger.bind(tag=TAG).error(f"无效的绑定码格式: {conn.bind_code}")
-            text = "绑定码格式错误，请检查配置。"
+            conn.logger.bind(tag=TAG).error(f"Invalid bind code format: {conn.bind_code}")
+            text = "Invalid bind code format, please check the configuration."
             await send_stt_message(conn, text)
             return
 
-        text = f"请登录控制面板，输入{conn.bind_code}，绑定设备。"
+        text = f"Please log in to the control panel and enter {conn.bind_code} to bind the device."
         await send_stt_message(conn, text)
 
         # Play prompt audio
@@ -153,13 +153,13 @@ async def check_bind_device(conn):
                 num_packets = await audio_to_data(num_path)
                 conn.tts.tts_audio_queue.put((SentenceType.MIDDLE, num_packets, None))
             except Exception as e:
-                conn.logger.bind(tag=TAG).error(f"播放数字音频失败: {e}")
+                conn.logger.bind(tag=TAG).error(f"Failed to play digit audio: {e}")
                 continue
         conn.tts.tts_audio_queue.put((SentenceType.LAST, [], None))
     else:
         # Play unbound prompt
         conn.client_abort = False
-        text = f"没有找到该设备的版本信息，请正确配置 OTA地址，然后重新编译固件。"
+        text = f"Device version info not found. Please configure the OTA URL properly and rebuild the firmware."
         await send_stt_message(conn, text)
         music_path = "config/assets/bind_not_found.wav"
         opus_packets = await audio_to_data(music_path)

@@ -1,4 +1,4 @@
-"""IoT设备描述符定义"""
+"""IoT device descriptor definition"""
 
 from config.logger import setup_logging
 
@@ -7,7 +7,7 @@ logger = setup_logging()
 
 
 class IotDescriptor:
-    """IoT设备描述符"""
+    """IoT device descriptor"""
 
     def __init__(self, name, description, properties, methods):
         self.name = name

@@ -8,10 +8,10 @@ logger = setup_logging()
 
 def auto_import_modules(package_name):
     """
-    自动导入指定包内的所有模块。
+    Automatically import all modules within the specified package.
 
     Args:
-        package_name (str): 包的名称，如 'functions'。
+        package_name (str): Package name, e.g. 'functions'.
     """
     # Get package path
     package = importlib.import_module(package_name)

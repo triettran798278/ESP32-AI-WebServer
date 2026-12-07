@@ -18,13 +18,13 @@ play_music_function_desc = {
     "type": "function",
     "function": {
         "name": "play_music",
-        "description": "唱歌、听歌、播放音乐的方法。",
+        "description": "Sing, listen to songs, or play music.",
         "parameters": {
             "type": "object",
             "properties": {
                 "song_name": {
                     "type": "string",
-                    "description": "歌曲名称，如果用户没有指定具体歌名则为'random', 明确指定的时返回音乐的名字 示例: ```用户:播放两只老虎\n参数：两只老虎``` ```用户:播放音乐 \n参数：random ```",
+                    "description": "Song name; use 'random' if not specified, or return the exact song name if specified. Examples: ```User: play Two Tigers\nparam: Two Tigers``` ```User: play music\nparam: random```",
                 }
             },
             "required": ["song_name"],
@@ -37,14 +37,14 @@ play_music_function_desc = {
 def play_music(conn, song_name: str):
     try:
         music_intent = (
-            f"播放音乐 {song_name}" if song_name != "random" else "随机播放音乐"
+            f"play music {song_name}" if song_name != "random" else "play random music"
         )
 
         # Check event loop state
         if not conn.loop.is_running():
-            conn.logger.bind(tag=TAG).error("事件循环未运行，无法提交任务")
+            conn.logger.bind(tag=TAG).error("Event loop is not running; cannot submit task")
             return ActionResponse(
-                action=Action.RESPONSE, result="系统繁忙", response="请稍后再试"
+                action=Action.RESPONSE, result="System busy", response="Please try again later"
             )
 
         # Submit async task
@@ -56,25 +56,25 @@ def play_music(conn, song_name: str):
         def handle_done(f):
             try:
                 f.result()  # Handle success logic here if needed
-                conn.logger.bind(tag=TAG).info("播放完成")
+                conn.logger.bind(tag=TAG).info("Playback completed")
             except Exception as e:
-                conn.logger.bind(tag=TAG).error(f"播放失败: {e}")
+                conn.logger.bind(tag=TAG).error(f"Playback failed: {e}")
 
         task.add_done_callback(handle_done)
 
         return ActionResponse(
-            action=Action.NONE, result="指令已接收", response="正在为您播放音乐"
+            action=Action.NONE, result="Command received", response="Playing music for you now"
         )
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"处理音乐意图错误: {e}")
+        conn.logger.bind(tag=TAG).error(f"Error handling music intent: {e}")
         return ActionResponse(
-            action=Action.RESPONSE, result=str(e), response="播放音乐时出错了"
+            action=Action.RESPONSE, result=str(e), response="An error occurred while playing music"
         )
 
 
 def _extract_song_name(text):
-    """从用户输入中提取歌名"""
-    for keyword in ["播放音乐"]:
+    """Extract song name from user input."""
+    for keyword in ["play music"]:
         if keyword in text:
             parts = text.split(keyword)
             if len(parts) > 1:
@@ -83,7 +83,7 @@ def _extract_song_name(text):
 
 
 def _find_best_match(potential_song, music_files):
-    """查找最匹配的歌曲"""
+    """Find the best-matching song file."""
     best_match = None
     highest_ratio = 0
 
@@ -146,9 +146,9 @@ async def handle_music_command(conn, text):
     initialize_music_handler(conn)
     global MUSIC_CACHE
 
-    """处理音乐播放指令"""
+    """Handle music playback command."""
     clean_text = re.sub(r"[^\w\s]", "", text).strip()
-    conn.logger.bind(tag=TAG).debug(f"检查是否是音乐命令: {clean_text}")
+    conn.logger.bind(tag=TAG).debug(f"Checking if text is a music command: {clean_text}")
 
     # Try matching specific song title
     if os.path.exists(MUSIC_CACHE["music_dir"]):
@@ -163,7 +163,7 @@ async def handle_music_command(conn, text):
         if potential_song:
             best_match = _find_best_match(potential_song, MUSIC_CACHE["music_files"])
             if best_match:
-                conn.logger.bind(tag=TAG).info(f"找到最匹配的歌曲: {best_match}")
+                conn.logger.bind(tag=TAG).info(f"Found best-matching song: {best_match}")
                 await play_local_music(conn, specific_file=best_match)
                 return True
     # Check if this is a generic play-music command
@@ -172,17 +172,17 @@ async def handle_music_command(conn, text):
 
 
 def _get_random_play_prompt(song_name):
-    """生成随机播放引导语"""
+    """Generate a random playback intro prompt."""
     # Strip file extension
     clean_name = os.path.splitext(song_name)[0]
     prompts = [
-        f"正在为您播放，《{clean_name}》",
-        f"请欣赏歌曲，《{clean_name}》",
-        f"即将为您播放，《{clean_name}》",
-        f"现在为您带来，《{clean_name}》",
-        f"让我们一起聆听，《{clean_name}》",
-        f"接下来请欣赏，《{clean_name}》",
-        f"此刻为您献上，《{clean_name}》",
+        f"Now playing {clean_name} for you",
+        f"Please enjoy the song {clean_name}",
+        f"Up next for you, {clean_name}",
+        f"Bringing you {clean_name}",
+        f"Let's listen to {clean_name}",
+        f"Next up, please enjoy {clean_name}",
+        f"Presenting {clean_name} for you",
     ]
     # Call random.choice directly without setting a seed
     return random.choice(prompts)
@@ -190,11 +190,11 @@ def _get_random_play_prompt(song_name):
 
 async def play_local_music(conn, specific_file=None):
     global MUSIC_CACHE
-    """播放本地音乐文件"""
+    """Play local music file."""
     try:
         if not os.path.exists(MUSIC_CACHE["music_dir"]):
             conn.logger.bind(tag=TAG).error(
-                f"音乐目录不存在: " + MUSIC_CACHE["music_dir"]
+                "Music directory does not exist: " + MUSIC_CACHE["music_dir"]
             )
             return
 
@@ -204,13 +204,13 @@ async def play_local_music(conn, specific_file=None):
             music_path = os.path.join(MUSIC_CACHE["music_dir"], specific_file)
         else:
             if not MUSIC_CACHE["music_files"]:
-                conn.logger.bind(tag=TAG).error("未找到MP3音乐文件")
+                conn.logger.bind(tag=TAG).error("No MP3 music files found")
                 return
             selected_music = random.choice(MUSIC_CACHE["music_files"])
             music_path = os.path.join(MUSIC_CACHE["music_dir"], selected_music)
 
         if not os.path.exists(music_path):
-            conn.logger.bind(tag=TAG).error(f"选定的音乐文件不存在: {music_path}")
+            conn.logger.bind(tag=TAG).error(f"Selected music file does not exist: {music_path}")
             return
         text = _get_random_play_prompt(selected_music)
         await send_stt_message(conn, text)
@@ -250,5 +250,5 @@ async def play_local_music(conn, specific_file=None):
             )
 
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"播放音乐失败: {str(e)}")
-        conn.logger.bind(tag=TAG).error(f"详细错误: {traceback.format_exc()}")
+        conn.logger.bind(tag=TAG).error(f"Failed to play music: {str(e)}")
+        conn.logger.bind(tag=TAG).error(f"Error details: {traceback.format_exc()}")

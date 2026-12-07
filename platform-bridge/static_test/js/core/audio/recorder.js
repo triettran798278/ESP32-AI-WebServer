@@ -123,7 +123,7 @@ export class AudioRecorder {
                     }
                 };
 
-                log('使用AudioWorklet处理音频', 'success');
+                log('Using AudioWorklet for audio processing', 'success');
 
                 const silent = this.audioContext.createGain();
                 silent.gain.value = 0;
@@ -131,11 +131,11 @@ export class AudioRecorder {
                 silent.connect(this.audioContext.destination);
                 return { node: audioProcessor, type: 'worklet' };
             } else {
-                log('AudioWorklet不可用，使用ScriptProcessorNode作为回退方案', 'warning');
+                log('AudioWorklet unavailable, falling back to ScriptProcessorNode', 'warning');
                 return this.createScriptProcessor();
             }
         } catch (error) {
-            log(`创建音频处理器失败: ${error.message}，尝试回退方案`, 'error');
+            log(`Failed to create audio processor: ${error.message}, trying fallback`, 'error');
             return this.createScriptProcessor();
         }
     }
@@ -164,10 +164,10 @@ export class AudioRecorder {
             scriptProcessor.connect(silent);
             silent.connect(this.audioContext.destination);
 
-            log('使用ScriptProcessorNode作为回退方案成功', 'warning');
+            log('Fallback to ScriptProcessorNode succeeded', 'warning');
             return { node: scriptProcessor, type: 'processor' };
         } catch (fallbackError) {
-            log(`回退方案也失败: ${fallbackError.message}`, 'error');
+            log(`Fallback also failed: ${fallbackError.message}`, 'error');
             return null;
         }
     }
@@ -194,7 +194,7 @@ export class AudioRecorder {
     // Encode and send Opus data
     encodeAndSendOpus(pcmData = null) {
         if (!this.opusEncoder) {
-            log('Opus编码器未初始化', 'error');
+            log('Opus encoder not initialized', 'error');
             return;
         }
 
@@ -209,13 +209,13 @@ export class AudioRecorder {
                     if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
                         try {
                             this.websocket.send(opusData.buffer);
-                            log(`发送Opus帧，大小：${opusData.length}字节`, 'debug');
+                            log(`Sent Opus frame, size: ${opusData.length} bytes`, 'debug');
                         } catch (error) {
-                            log(`WebSocket发送错误: ${error.message}`, 'error');
+                            log(`WebSocket send error: ${error.message}`, 'error');
                         }
                     }
                 } else {
-                    log('Opus编码失败，无有效数据返回', 'error');
+                    log('Opus encode failed, no valid data returned', 'error');
                 }
             } else {
                 if (this.pcmDataBuffer.length > 0) {
@@ -231,7 +231,7 @@ export class AudioRecorder {
                 }
             }
         } catch (error) {
-            log(`Opus编码错误: ${error.message}`, 'error');
+            log(`Opus encode error: ${error.message}`, 'error');
         }
     }
 
@@ -254,16 +254,16 @@ export class AudioRecorder {
 
                 if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
                     this.websocket.send(JSON.stringify(abortMessage));
-                    log('发送打断消息', 'info');
+                    log('Sent abort message', 'info');
                 }
             }
 
             if (!this.initEncoder()) {
-                log('无法启动录音: Opus编码器初始化失败', 'error');
+                log('Cannot start recording: Opus encoder init failed', 'error');
                 return false;
             }
 
-            log('请至少录制1-2秒钟的音频，确保采集到足够数据', 'info');
+            log('Please record at least 1-2 seconds of audio to capture enough data', 'info');
 
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: {
@@ -282,7 +282,7 @@ export class AudioRecorder {
 
             const processorResult = await this.createAudioProcessor();
             if (!processorResult) {
-                log('无法创建音频处理器', 'error');
+                log('Failed to create audio processor', 'error');
                 return false;
             }
 
@@ -313,10 +313,10 @@ export class AudioRecorder {
                     state: 'start'
                 };
 
-                log(`发送录音开始消息: ${JSON.stringify(listenMessage)}`, 'info');
+                log(`Sent listen start message: ${JSON.stringify(listenMessage)}`, 'info');
                 this.websocket.send(JSON.stringify(listenMessage));
             } else {
-                log('WebSocket未连接，无法发送开始消息', 'error');
+                log('WebSocket not connected, cannot send start message', 'error');
                 return false;
             }
 
@@ -335,10 +335,10 @@ export class AudioRecorder {
                 }
             }, 100);
 
-            log('开始PCM直接录音', 'success');
+            log('Started direct PCM recording', 'success');
             return true;
         } catch (error) {
-            log(`直接录音启动错误: ${error.message}`, 'error');
+            log(`Direct recording start error: ${error.message}`, 'error');
             this.isRecording = false;
             return false;
         }
@@ -406,17 +406,17 @@ export class AudioRecorder {
                 };
 
                 this.websocket.send(JSON.stringify(stopMessage));
-                log('已发送录音停止信号', 'info');
+                log('Sent recording stop signal', 'info');
             }
 
             if (this.onRecordingStop) {
                 this.onRecordingStop();
             }
 
-            log('停止PCM直接录音', 'success');
+            log('Stopped direct PCM recording', 'success');
             return true;
         } catch (error) {
-            log(`直接录音停止错误: ${error.message}`, 'error');
+            log(`Direct recording stop error: ${error.message}`, 'error');
             return false;
         }
     }

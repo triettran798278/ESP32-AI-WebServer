@@ -46,7 +46,9 @@ logger = logging.getLogger("platform_bridge")
 SECRET_KEY = os.getenv("BRIDGE_SECRET", "").strip()
 
 # Internal service URLs
-WHISPER_URL = os.getenv("WHISPER_URL", "http://faster-whisper:8000/v1/audio/transcriptions")
+WHISPER_URL = os.getenv("WHISPER_URL", "").strip() or "http://faster-whisper:8000/v1/audio/transcriptions"
+WHISPER_API_KEY = os.getenv("WHISPER_API_KEY", "").strip() or "sk-local"
+WHISPER_MODEL = os.getenv("WHISPER_MODEL", "").strip() or "small"
 PIPER_URL = os.getenv("PIPER_URL", "http://piper-tts:10200/v1/audio/speech")
 LLM_GATEWAY_URL = os.getenv("LLM_GATEWAY_URL", "http://mcp-gateway:8008/v1")
 WS_PUBLIC_PORT = int(os.getenv("WS_PUBLIC_PORT", "8005"))
@@ -184,7 +186,7 @@ async def get_server_base_config():
             "enable_stop_tts_notify": False,
             "enable_websocket_ping": True,
             "tts_audio_send_delay": 50,
-            "exit_commands": ["退出", "再见", "拜拜", "stop", "exit", "quit"],
+            "exit_commands": ["stop", "exit", "quit", "tạm biệt", "dừng lại"],
             "prompt_template": "agent-base-prompt.txt",
             "selected_module": {
                 "VAD": "SileroVAD",
@@ -207,8 +209,8 @@ async def get_server_base_config():
                 "OpenAIAudioASR": {
                     "type": "openai",
                     "base_url": WHISPER_URL,
-                    "api_key": "sk-local",
-                    "model_name": "small",
+                    "api_key": WHISPER_API_KEY,
+                    "model_name": WHISPER_MODEL,
                     "output_dir": "tmp/"
                 }
             },
@@ -508,8 +510,15 @@ async def run_agent_chat(agent: Dict[str, Any], req: AgentChatRequest):
         "Trả lời bằng tiếng Việt ngắn gọn, súc tích (1-2 câu), tự nhiên."
     )
     prompt = response_prompt(agent, prompt)
-    model_name = agent.get("llm", {}).get("model", "qwen2.5:3b-instruct")
-    ollama_url = os.getenv("OLLAMA_URL", "http://ollama:11434").rstrip("/")
+    model_name = (agent.get("llm", {}).get("model") or "qwen2.5:3b-instruct").strip()
+    if model_name.startswith("deepseek"):
+        llm_api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+        if not llm_api_key:
+            raise HTTPException(status_code=503, detail="DEEPSEEK_API_KEY is not configured")
+        llm_url = os.getenv("DEEPSEEK_BASE_URL", "").strip().rstrip("/") or "https://api.deepseek.com"
+    else:
+        llm_url = os.getenv("OLLAMA_URL", "http://ollama:11434").rstrip("/")
+        llm_api_key = ""
     tb_conf = agent.get("integrations", {}).get("thingsboard", {})
 
     try:
@@ -520,8 +529,9 @@ async def run_agent_chat(agent: Dict[str, Any], req: AgentChatRequest):
             base_prompt=prompt,
             tb_conf=tb_conf,
             validate_origin=validate_thingsboard_origin,
-            ollama_url=ollama_url,
+            ollama_url=llm_url,
             model_name=model_name,
+            api_key=llm_api_key,
         )
     except HTTPException:
         raise

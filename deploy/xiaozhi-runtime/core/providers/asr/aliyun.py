@@ -91,7 +91,7 @@ class ASRProvider(ASRProviderBase):
     def __init__(self, config: dict, delete_audio_file: bool):
         super().__init__()
         self.interface_type = InterfaceType.NON_STREAM
-        """阿里云ASR初始化"""
+        """Aliyun ASR initialization"""
         # Null-check logic
         self.access_key_id = config.get("access_key_id")
         self.access_key_secret = config.get("access_key_secret")
@@ -116,13 +116,13 @@ class ASRProvider(ASRProviderBase):
         os.makedirs(self.output_dir, exist_ok=True)
 
     def _refresh_token(self):
-        """刷新Token并记录过期时间"""
+        """Refresh token and record expiration time"""
         if self.access_key_id and self.access_key_secret:
             self.token, expire_time_str = AccessToken.create_token(
                 self.access_key_id, self.access_key_secret
             )
             if not expire_time_str:
-                raise ValueError("无法获取有效的Token过期时间")
+                raise ValueError("Failed to obtain valid token expiration time")
 
             try:
                 # Convert uniformly to string
@@ -134,16 +134,16 @@ class ASRProvider(ASRProviderBase):
                     expire_time = datetime.strptime(expire_str, "%Y-%m-%dT%H:%M:%SZ")
                 self.expire_time = expire_time.timestamp() - 60
             except Exception as e:
-                raise ValueError(f"无效的过期时间格式: {expire_str}") from e
+                raise ValueError(f"Invalid expiration time format: {expire_str}") from e
 
         else:
             self.expire_time = None
 
         if not self.token:
-            raise ValueError("无法获取有效的访问Token")
+            raise ValueError("Failed to obtain valid access token")
 
     def _is_token_expired(self):
-        """检查Token是否过期"""
+        """Check whether token has expired"""
         if not self.expire_time:
             return False  # Long-lived token does not expire
         # Debug logging
@@ -155,7 +155,7 @@ class ASRProvider(ASRProviderBase):
         return time.time() > self.expire_time
 
     def _construct_request_url(self) -> str:
-        """构造请求URL，包含参数"""
+        """Build request URL with query parameters"""
         request = f"{self.base_url}?appkey={self.app_key}"
         request += f"&format={self.format}"
         request += f"&sample_rate={self.sample_rate}"
@@ -165,7 +165,7 @@ class ASRProvider(ASRProviderBase):
         return request
 
     async def _send_request(self, pcm_data: bytes) -> Optional[str]:
-        """发送请求到阿里云ASR服务"""
+        """Send request to Aliyun ASR service"""
         try:
             # Set HTTP headers
             headers = {
@@ -198,26 +198,26 @@ class ASRProvider(ASRProviderBase):
 
                 if status == 20000000:
                     result = body_json.get("result", "")
-                    logger.bind(tag=TAG).debug(f"ASR结果: {result}")
+                    logger.bind(tag=TAG).debug(f"ASR result: {result}")
                     return result
                 else:
-                    logger.bind(tag=TAG).error(f"ASR失败，状态码: {status}")
+                    logger.bind(tag=TAG).error(f"ASR failed, status code: {status}")
                     return None
 
             except ValueError:
-                logger.bind(tag=TAG).error("响应不是JSON格式")
+                logger.bind(tag=TAG).error("Response is not valid JSON")
                 return None
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"ASR请求失败: {e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"ASR request failed: {e}", exc_info=True)
             return None
 
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """将语音数据转换为文本"""
+        """Convert speech audio data to text"""
         if self._is_token_expired():
-            logger.warning("Token已过期，正在自动刷新...")
+            logger.warning("Token expired, refreshing automatically...")
             self._refresh_token()
 
         file_path = None
@@ -244,5 +244,5 @@ class ASRProvider(ASRProviderBase):
             return "", file_path
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"语音识别失败: {e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"Speech recognition failed: {e}", exc_info=True)
             return "", file_path

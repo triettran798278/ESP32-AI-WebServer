@@ -25,7 +25,14 @@ export const INITIAL_MODELS: ModelOption[] = [
     name: 'Qwen 2.5 (3B Instruct)',
     provider: 'Local Ollama',
     description: 'Local edge LLM with ThingsBoard function calling & low-latency streaming.',
-    badge: 'Active'
+    badge: 'Local'
+  },
+  {
+    id: 'deepseek-chat',
+    name: 'DeepSeek Chat',
+    provider: 'DeepSeek API',
+    description: 'Cloud DeepSeek LLM via DEEPSEEK_API_KEY with strong Vietnamese & tool calling.',
+    badge: 'Cloud'
   }
 ];
 

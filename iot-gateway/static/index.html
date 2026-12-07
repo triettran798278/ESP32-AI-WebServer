@@ -168,6 +168,20 @@
     .notice__close:hover { background: var(--surface-subtle); transform: translateY(-1px); }
     .notice__close:active { transform: translateY(0); }
 
+    .panel-3d {
+      padding: 16px 20px 18px;
+      gap: 14px;
+    }
+
+    .house-3d-frame {
+      width: 100%;
+      height: 540px;
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      background: #dce8f2;
+      display: block;
+    }
+
     /* Grids */
     .nodes-grid,
     .bottom-grid {
@@ -536,6 +550,9 @@
         grid-template-columns: 64px 76px minmax(0, 1fr);
         gap: 8px;
       }
+      .house-3d-frame {
+        height: 440px;
+      }
       th, td {
         padding: 8px 4px;
       }
@@ -566,6 +583,16 @@
       <span id="notice-text"></span>
       <button type="button" class="notice__close" id="notice-close">Đóng</button>
     </div>
+
+    <section class="panel panel-3d" aria-label="Mô hình nhà cấp 4 hai gian 3D">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title">Mô hình 3D — Nhà cấp 4 hai gian</h2>
+          <div class="panel__sub">Đồng bộ trực tiếp với Local Gateway · Bấm gian hoặc nút thiết bị để điều khiển IO6 / IO8</div>
+        </div>
+      </div>
+      <iframe id="house-3d-frame" class="house-3d-frame" src="/static/house-3d.html" title="Mô hình nhà cấp 4 hai gian 3D" allow="fullscreen"></iframe>
+    </section>
 
     <section class="nodes-grid" id="nodes-grid" aria-label="Thiết bị cục bộ"></section>
 
@@ -607,12 +634,15 @@
 
   <script>
     const RELAY_LABELS = {
-      porchLightOn: "Đèn hiên",
-      livingRoomLampOn: "Đèn phòng khách",
-      livingRoomFanOn: "Quạt trần phòng khách",
-      masterLightOn: "Đèn phòng ngủ chính",
-      bedroom2LightOn: "Đèn bàn phòng ngủ 2",
-      bedroom2FanOn: "Quạt trần phòng ngủ 2",
+      livingRoomLampOn: "Đèn gian 1 (IO6)",
+      livingRoomFanOn: "Quạt gian 1 (IO8)",
+      bedroom2LightOn: "Đèn gian 2 (IO6)",
+      bedroom2FanOn: "Quạt gian 2 (IO8)",
+    };
+
+    const COREIOT_DEVICE_IDS = {
+      floor1: "54c0ce60-f122-11f1-8f3c-9d5fb269b645",
+      floor2: "2eeb7370-eec0-11f1-90b5-699494b7f88b",
     };
 
     const OTA_STATE_LABELS = {
@@ -634,6 +664,74 @@
     const nodeViews = new Map();
     const pendingRelays = new Set();
     let pkgSignature = "";
+    let lastState = null;
+    let frame3dReady = false;
+    const frame3d = document.getElementById("house-3d-frame");
+
+    function pushStateTo3d(state) {
+      if (!state || !frame3dReady || !frame3d || !frame3d.contentWindow) return;
+      const nowTs = Date.now();
+      const points = {};
+      for (const node of state.nodes || []) {
+        const devId = COREIOT_DEVICE_IDS[node.topic] || node.device_name || node.topic;
+        const devPts = {};
+        const sns = node.sensors || {};
+        if (sns.temperature !== undefined && sns.temperature !== null) {
+          devPts.temperature = { ts: node.last_seen_ts || nowTs, val: sns.temperature };
+        }
+        if (sns.humidity !== undefined && sns.humidity !== null) {
+          devPts.humidity = { ts: node.last_seen_ts || nowTs, val: sns.humidity };
+        }
+        const names = node.relay_names || [];
+        names.forEach((key, i) => {
+          const val = !!(node.relays && node.relays[String(i + 1)]);
+          devPts[key] = { ts: node.last_seen_ts || nowTs, val };
+        });
+        points[devId] = devPts;
+      }
+      frame3d.contentWindow.postMessage(
+        { source: "tb-host", type: "telemetry", hostLabel: "Local Gateway", points },
+        "*",
+      );
+    }
+
+    window.addEventListener("message", async (ev) => {
+      if (!frame3d || ev.source !== frame3d.contentWindow) return;
+      const msg = ev.data;
+      if (!msg || typeof msg !== "object" || msg.source !== "apt-3d") return;
+      if (msg.type === "ready") {
+        frame3dReady = true;
+        if (lastState) pushStateTo3d(lastState);
+      } else if (msg.type === "rpc") {
+        const topic =
+          msg.areaId === "living_room" || msg.deviceId === COREIOT_DEVICE_IDS.floor1
+            ? "floor1"
+            : "floor2";
+        const relay = msg.tbApplianceId === "ceiling_fan" ? 2 : 1;
+        let ok = false;
+        try {
+          const r = await fetch("/api/control", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ topic, relay, state: !!msg.state }),
+          });
+          const data = await r.json().catch(() => ({}));
+          ok = r.ok;
+          if (!r.ok) {
+            showNotice(data.detail || `Không điều khiển được ${topic} Power${relay}`, true);
+          }
+        } catch (e) {
+          showNotice(`Lỗi kết nối tới Gateway: ${e.message}`, true);
+        }
+        if (frame3d.contentWindow) {
+          frame3d.contentWindow.postMessage(
+            { source: "tb-host", type: "rpc-result", applianceId: msg.applianceId, ok },
+            "*",
+          );
+        }
+        await refresh();
+      }
+    });
 
     const noticeBar = document.getElementById("notice-bar");
     const noticeText = document.getElementById("notice-text");
@@ -702,7 +800,8 @@
       const rows = document.createElement("div");
       rows.className = "rows";
       const relayEls = {};
-      for (let idx = 1; idx <= 3; idx++) {
+      const relayCount = (node.relay_names && node.relay_names.length) || 2;
+      for (let idx = 1; idx <= relayCount; idx++) {
         const row = document.createElement("div");
         row.className = "relay-row";
 
@@ -794,7 +893,7 @@
     }
 
     function updateNodeCard(view, node, packages, pkgChanged) {
-      const label = node.floor ? `Tầng ${node.floor} (${node.topic})` : node.label;
+      const label = node.floor ? `Gian ${node.floor} (${node.topic})` : node.label;
       view.titleEl.textContent = label;
       const rssiTxt = node.rssi !== null && node.rssi !== undefined ? `RSSI ${node.rssi}%` : "RSSI —";
       view.subEl.textContent = `${node.device_name} · ${node.ip_address || "—"} · ${rssiTxt}`;
@@ -808,8 +907,8 @@
       view.sensorEls.hum.textContent = fmtVal(s.humidity, "\u00a0%");
       view.sensorEls.lux.textContent = fmtVal(s.illuminance, "\u00a0lx");
 
-      for (let idx = 1; idx <= 3; idx++) {
-        const rel = view.relayEls[idx];
+      for (const [idxStr, rel] of Object.entries(view.relayEls)) {
+        const idx = Number(idxStr);
         const rawKey = (node.relay_names && node.relay_names[idx - 1]) || `power${idx}`;
         rel.nameEl.textContent = RELAY_LABELS[rawKey] || rawKey;
 
@@ -988,6 +1087,8 @@
 
       renderMetrics(state.metrics);
       renderLogs(state.events);
+      lastState = state;
+      pushStateTo3d(state);
     }
 
     async function refresh() {

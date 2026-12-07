@@ -78,7 +78,7 @@ class ASRProvider(ASRProviderBase):
                 self.is_processing = True
                 # Establish new WebSocket connection
                 headers = self.token_auth() if self.auth_method == "token" else None
-                logger.bind(tag=TAG).info(f"正在连接ASR服务，headers: {headers}")
+                logger.bind(tag=TAG).info(f"Connecting to ASR service, headers: {headers}")
 
                 self.asr_ws = await websockets.connect(
                     self.ws_url,
@@ -98,24 +98,24 @@ class ASRProvider(ASRProviderBase):
                     full_client_request.extend((len(payload_bytes)).to_bytes(4, "big"))
                     full_client_request.extend(payload_bytes)
 
-                    logger.bind(tag=TAG).info(f"发送初始化请求: {request_params}")
+                    logger.bind(tag=TAG).info(f"Sending init request: {request_params}")
                     await self.asr_ws.send(full_client_request)
 
                     # Wait for initialization response
                     init_res = await self.asr_ws.recv()
                     result = self.parse_response(init_res)
-                    logger.bind(tag=TAG).info(f"收到初始化响应: {result}")
+                    logger.bind(tag=TAG).info(f"Received init response: {result}")
 
                     # Check initialization response
                     if "code" in result and result["code"] != 1000:
-                        error_msg = f"ASR服务初始化失败: {result.get('payload_msg', {}).get('error', '未知错误')}"
+                        error_msg = f"ASR service init failed: {result.get('payload_msg', {}).get('error', 'Unknown error')}"
                         logger.bind(tag=TAG).error(error_msg)
                         raise Exception(error_msg)
 
                 except Exception as e:
-                    logger.bind(tag=TAG).error(f"发送初始化请求失败: {str(e)}")
+                    logger.bind(tag=TAG).error(f"Failed to send init request: {str(e)}")
                     if hasattr(e, "__cause__") and e.__cause__:
-                        logger.bind(tag=TAG).error(f"错误原因: {str(e.__cause__)}")
+                        logger.bind(tag=TAG).error(f"Cause: {str(e.__cause__)}")
                     raise e
 
                 # Start async task to receive ASR results
@@ -135,13 +135,13 @@ class ASRProvider(ASRProviderBase):
                             await self.asr_ws.send(audio_request)
                         except Exception as e:
                             logger.bind(tag=TAG).info(
-                                f"发送缓存音频数据时发生错误: {e}"
+                                f"Error sending buffered audio data: {e}"
                             )
 
             except Exception as e:
-                logger.bind(tag=TAG).error(f"建立ASR连接失败: {str(e)}")
+                logger.bind(tag=TAG).error(f"Failed to establish ASR connection: {str(e)}")
                 if hasattr(e, "__cause__") and e.__cause__:
-                    logger.bind(tag=TAG).error(f"错误原因: {str(e.__cause__)}")
+                    logger.bind(tag=TAG).error(f"Cause: {str(e.__cause__)}")
                 if self.asr_ws:
                     await self.asr_ws.close()
                     self.asr_ws = None
@@ -158,7 +158,7 @@ class ASRProvider(ASRProviderBase):
                 audio_request.extend(payload)
                 await self.asr_ws.send(audio_request)
             except Exception as e:
-                logger.bind(tag=TAG).info(f"发送音频数据时发生错误: {e}")
+                logger.bind(tag=TAG).info(f"Error sending audio data: {e}")
 
     async def _forward_asr_results(self, conn):
         try:
@@ -168,7 +168,7 @@ class ASRProvider(ASRProviderBase):
                 try:
                     response = await self.asr_ws.recv()
                     result = self.parse_response(response)
-                    logger.bind(tag=TAG).debug(f"收到ASR结果: {result}")
+                    logger.bind(tag=TAG).debug(f"Received ASR result: {result}")
 
                     if "payload_msg" in result:
                         payload = result["payload_msg"]
@@ -187,7 +187,7 @@ class ASRProvider(ASRProviderBase):
                                 and not payload["result"].get("text")
                                 and conn.client_listen_mode != "manual"
                             ):
-                                logger.bind(tag=TAG).error(f"识别文本：空")
+                                logger.bind(tag=TAG).error("Recognized text: empty")
                                 self.text = ""
                                 conn.reset_vad_states()
                                 if len(audio_data) > 15:  # Ensure sufficient audio data
@@ -201,7 +201,7 @@ class ASRProvider(ASRProviderBase):
                                     continue
 
                                 if conn.client_listen_mode == "manual" and conn.client_voice_stop and len(audio_data) > 0:
-                                    logger.bind(tag=TAG).debug("消息结束收到停止信号，触发处理")
+                                    logger.bind(tag=TAG).debug("Received stop signal at end of message, triggering handling")
                                     await self.handle_voice_stop(conn, audio_data)
                                     # Clear audio buffer
                                     conn.asr_audio.clear()
@@ -212,7 +212,7 @@ class ASRProvider(ASRProviderBase):
                                 if utterance.get("definite", False):
                                     current_text = utterance["text"]
                                     logger.bind(tag=TAG).info(
-                                        f"识别到文本: {current_text}"
+                                        f"Recognized text: {current_text}"
                                     )
 
                                     # Accumulate recognition results in manual mode
@@ -224,7 +224,7 @@ class ASRProvider(ASRProviderBase):
 
                                         # Received stop signal mid-message
                                         if conn.client_voice_stop and len(audio_data) > 0:
-                                            logger.bind(tag=TAG).debug("消息中途收到停止信号，触发处理")
+                                            logger.bind(tag=TAG).debug("Received stop signal mid-message, triggering handling")
                                             await self.handle_voice_stop(conn, audio_data)
                                             # Clear audio buffer
                                             conn.asr_audio.clear()
@@ -238,25 +238,25 @@ class ASRProvider(ASRProviderBase):
                                             await self.handle_voice_stop(conn, audio_data)
                                     break
                         elif "error" in payload:
-                            error_msg = payload.get("error", "未知错误")
-                            logger.bind(tag=TAG).error(f"ASR服务返回错误: {error_msg}")
+                            error_msg = payload.get("error", "Unknown error")
+                            logger.bind(tag=TAG).error(f"ASR service returned error: {error_msg}")
                             break
 
                 except websockets.ConnectionClosed:
-                    logger.bind(tag=TAG).info("ASR服务连接已关闭")
+                    logger.bind(tag=TAG).info("ASR service connection closed")
                     self.is_processing = False
                     break
                 except Exception as e:
-                    logger.bind(tag=TAG).error(f"处理ASR结果时发生错误: {str(e)}")
+                    logger.bind(tag=TAG).error(f"Error processing ASR result: {str(e)}")
                     if hasattr(e, "__cause__") and e.__cause__:
-                        logger.bind(tag=TAG).error(f"错误原因: {str(e.__cause__)}")
+                        logger.bind(tag=TAG).error(f"Cause: {str(e.__cause__)}")
                     self.is_processing = False
                     break
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"ASR结果转发任务发生错误: {str(e)}")
+            logger.bind(tag=TAG).error(f"Error in ASR result forwarding task: {str(e)}")
             if hasattr(e, "__cause__") and e.__cause__:
-                logger.bind(tag=TAG).error(f"错误原因: {str(e.__cause__)}")
+                logger.bind(tag=TAG).error(f"Cause: {str(e.__cause__)}")
         finally:
             if self.asr_ws:
                 await self.asr_ws.close()
@@ -275,7 +275,7 @@ class ASRProvider(ASRProviderBase):
         self.is_processing = False
 
     async def _send_stop_request(self):
-        """发送最后一个音频帧以通知服务器结束"""
+        """Send final audio frame to notify server of end of stream"""
         if self.asr_ws:
             try:
                 # Send end-marker audio frame (gzip-compressed empty data)
@@ -284,9 +284,9 @@ class ASRProvider(ASRProviderBase):
                 last_audio_request.extend(len(empty_payload).to_bytes(4, "big"))
                 last_audio_request.extend(empty_payload)
                 await self.asr_ws.send(last_audio_request)
-                logger.bind(tag=TAG).debug("已发送结束音频帧")
+                logger.bind(tag=TAG).debug("Sent end audio frame")
             except Exception as e:
-                logger.bind(tag=TAG).debug(f"发送结束音频帧时出错: {e}")
+                logger.bind(tag=TAG).debug(f"Error sending end audio frame: {e}")
 
     def construct_request(self, reqid):
         req = {
@@ -321,7 +321,7 @@ class ASRProvider(ASRProviderBase):
             req["audio"]["language"] = self.language
 
         logger.bind(tag=TAG).debug(
-            f"构造请求参数: {json.dumps(req, ensure_ascii=False)}"
+            f"Built request params: {json.dumps(req, ensure_ascii=False)}"
         )
         return req
 
@@ -374,8 +374,8 @@ class ASRProvider(ASRProviderBase):
         try:
             # Check response length
             if len(res) < 4:
-                logger.bind(tag=TAG).error(f"响应数据长度不足: {len(res)}")
-                return {"error": "响应数据长度不足"}
+                logger.bind(tag=TAG).error(f"Response data too short: {len(res)}")
+                return {"error": "Response data too short"}
 
             # Get message header
             header = res[:4]
@@ -396,16 +396,16 @@ class ASRProvider(ASRProviderBase):
             try:
                 json_data = res[12:].decode("utf-8")
                 result = json.loads(json_data)
-                logger.bind(tag=TAG).debug(f"成功解析JSON响应: {result}")
+                logger.bind(tag=TAG).debug(f"Parsed JSON response: {result}")
                 return {"payload_msg": result}
             except (UnicodeDecodeError, json.JSONDecodeError) as e:
-                logger.bind(tag=TAG).error(f"JSON解析失败: {str(e)}")
-                logger.bind(tag=TAG).error(f"原始数据: {res}")
+                logger.bind(tag=TAG).error(f"JSON parse failed: {str(e)}")
+                logger.bind(tag=TAG).error(f"Raw data: {res}")
                 raise
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"解析响应失败: {str(e)}")
-            logger.bind(tag=TAG).error(f"原始响应数据: {res.hex()}")
+            logger.bind(tag=TAG).error(f"Failed to parse response: {str(e)}")
+            logger.bind(tag=TAG).error(f"Raw response data: {res.hex()}")
             raise
 
     async def speech_to_text(self, opus_data, session_id, audio_format):
@@ -414,7 +414,7 @@ class ASRProvider(ASRProviderBase):
         return result, None
 
     async def close(self):
-        """资源清理方法"""
+        """Resource cleanup method"""
         if self.asr_ws:
             await self.asr_ws.close()
             self.asr_ws = None
@@ -434,7 +434,7 @@ class ASRProvider(ASRProviderBase):
                 self.decoder = None
                 logger.bind(tag=TAG).debug("Doubao decoder resources released")
             except Exception as e:
-                logger.bind(tag=TAG).debug(f"释放Doubao decoder资源时出错: {e}")
+                logger.bind(tag=TAG).debug(f"Error releasing Doubao decoder resources: {e}")
 
         # Clear audio buffers for all connections
         if hasattr(self, '_connections'):

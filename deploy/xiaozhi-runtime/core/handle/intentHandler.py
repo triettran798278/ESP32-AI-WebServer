@@ -46,12 +46,12 @@ async def handle_user_intent(conn, text):
 
 
 async def check_direct_exit(conn, text):
-    """检查是否有明确的退出命令"""
+    """Check for explicit exit commands"""
     _, text = remove_punctuation_and_length(text)
     cmd_exit = conn.cmd_exit
     for cmd in cmd_exit:
         if text == cmd:
-            conn.logger.bind(tag=TAG).info(f"识别到明确的退出命令: {text}")
+            conn.logger.bind(tag=TAG).info(f"Detected explicit exit command: {text}")
             await send_stt_message(conn, text)
             await conn.close()
             return True
@@ -59,9 +59,9 @@ async def check_direct_exit(conn, text):
 
 
 async def analyze_intent_with_llm(conn, text):
-    """使用LLM分析用户意图"""
+    """Analyze user intent using LLM"""
     if not hasattr(conn, "intent") or not conn.intent:
-        conn.logger.bind(tag=TAG).warning("意图识别服务未初始化")
+        conn.logger.bind(tag=TAG).warning("Intent recognition service is not initialized")
         return None
 
     # Dialogue history
@@ -70,13 +70,13 @@ async def analyze_intent_with_llm(conn, text):
         intent_result = await conn.intent.detect_intent(conn, dialogue.dialogue, text)
         return intent_result
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"意图识别失败: {str(e)}")
+        conn.logger.bind(tag=TAG).error(f"Intent recognition failed: {str(e)}")
 
     return None
 
 
 async def process_intent_result(conn, intent_result, original_text):
-    """处理意图识别结果"""
+    """Process intent recognition result"""
     try:
         # Try parsing result as JSON
         intent_data = json.loads(intent_result)
@@ -85,7 +85,7 @@ async def process_intent_result(conn, intent_result, original_text):
         if "function_call" in intent_data:
             # Obtained function_call directly from intent recognition
             conn.logger.bind(tag=TAG).debug(
-                f"检测到function_call格式的意图结果: {intent_data['function_call']['name']}"
+                f"Detected function_call intent result: {intent_data['function_call']['name']}"
             )
             function_name = intent_data["function_call"]["name"]
             if function_name == "continue_chat":
@@ -103,11 +103,11 @@ async def process_intent_result(conn, intent_result, original_text):
                     current_time, today_date, today_weekday, lunar_date = get_current_time_info()
                     
                     # Build base prompt with context
-                    context_prompt = f"""当前时间：{current_time}
-                                        今天日期：{today_date} ({today_weekday})
-                                        今天农历：{lunar_date}
+                    context_prompt = f"""Current time: {current_time}
+                                        Today's date: {today_date} ({today_weekday})
+                                        Lunar date: {lunar_date}
 
-                                        请根据以上信息回答用户的问题：{original_text}"""
+                                        Please answer the user's question based on the information above: {original_text}"""
                     
                     response = conn.intent.replyResult(context_prompt, original_text)
                     speak_txt(conn, response)
@@ -146,7 +146,7 @@ async def process_intent_result(conn, intent_result, original_text):
                         conn.loop,
                     ).result()
                 except Exception as e:
-                    conn.logger.bind(tag=TAG).error(f"工具调用失败: {e}")
+                    conn.logger.bind(tag=TAG).error(f"Tool call failed: {e}")
                     result = ActionResponse(
                         action=Action.ERROR, result=str(e), response=str(e)
                     )
@@ -184,7 +184,7 @@ async def process_intent_result(conn, intent_result, original_text):
             return True
         return False
     except json.JSONDecodeError as e:
-        conn.logger.bind(tag=TAG).error(f"处理意图结果时出错: {e}")
+        conn.logger.bind(tag=TAG).error(f"Error processing intent result: {e}")
         return False
 
 

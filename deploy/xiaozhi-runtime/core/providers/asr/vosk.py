@@ -27,31 +27,31 @@ class ASRProvider(ASRProviderBase):
         os.makedirs(self.output_dir, exist_ok=True)
 
     def _load_model(self):
-        """加载VOSK模型"""
+        """Load VOSK model"""
         try:
             if not os.path.exists(self.model_path):
-                raise FileNotFoundError(f"VOSK模型路径不存在: {self.model_path}")
+                raise FileNotFoundError(f"VOSK model path does not exist: {self.model_path}")
                 
-            logger.bind(tag=TAG).info(f"正在加载VOSK模型: {self.model_path}")
+            logger.bind(tag=TAG).info(f"Loading VOSK model: {self.model_path}")
             self.model = vosk.Model(self.model_path)
 
             # Initialize VOSK recognizer (sample rate must be 16kHz)
             self.recognizer = vosk.KaldiRecognizer(self.model, 16000)
 
-            logger.bind(tag=TAG).info("VOSK模型加载成功")
+            logger.bind(tag=TAG).info("VOSK model loaded successfully")
         except Exception as e:
-            logger.bind(tag=TAG).error(f"加载VOSK模型失败: {e}")
+            logger.bind(tag=TAG).error(f"Failed to load VOSK model: {e}")
             raise
 
     async def speech_to_text(
         self, audio_data: List[bytes], session_id: str, audio_format: str = "opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """将语音数据转换为文本"""
+        """Convert speech audio data to text"""
         file_path = None
         try:
             # Check if model loaded successfully
             if not self.model:
-                logger.bind(tag=TAG).error("VOSK模型未加载，无法进行识别")
+                logger.bind(tag=TAG).error("VOSK model not loaded, cannot recognize")
                 return "", None
 
             # Decode audio (if original format is Opus)
@@ -61,13 +61,13 @@ class ASRProvider(ASRProviderBase):
                 pcm_data = self.decode_opus(audio_data)
                 
             if not pcm_data:
-                logger.bind(tag=TAG).warning("解码后的PCM数据为空，无法进行识别")
+                logger.bind(tag=TAG).warning("Decoded PCM data is empty, cannot recognize")
                 return "", None
                 
             # Merge PCM data
             combined_pcm_data = b"".join(pcm_data)
             if len(combined_pcm_data) == 0:
-                logger.bind(tag=TAG).warning("合并后的PCM数据为空")
+                logger.bind(tag=TAG).warning("Merged PCM data is empty")
                 return "", None
 
             # Decide whether to save as WAV file
@@ -96,19 +96,19 @@ class ASRProvider(ASRProviderBase):
                 text_result += final_text
             
             logger.bind(tag=TAG).debug(
-                f"VOSK语音识别耗时: {time.time() - start_time:.3f}s | 结果: {text_result.strip()}"
+                f"VOSK speech recognition elapsed: {time.time() - start_time:.3f}s | result: {text_result.strip()}"
             )
             
             return text_result.strip(), file_path
             
         except Exception as e:
-            logger.bind(tag=TAG).error(f"VOSK语音识别失败: {e}")
+            logger.bind(tag=TAG).error(f"VOSK speech recognition failed: {e}")
             return "", None
         finally:
             # File cleanup logic
             if self.delete_audio_file and file_path and os.path.exists(file_path):
                 try:
                     os.remove(file_path)
-                    logger.bind(tag=TAG).debug(f"已删除临时音频文件: {file_path}")
+                    logger.bind(tag=TAG).debug(f"Deleted temporary audio file: {file_path}")
                 except Exception as e:
-                    logger.bind(tag=TAG).error(f"文件删除失败: {file_path} | 错误: {e}")
+                    logger.bind(tag=TAG).error(f"Failed to delete file: {file_path} | error: {e}")

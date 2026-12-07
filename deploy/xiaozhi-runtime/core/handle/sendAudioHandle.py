@@ -15,7 +15,7 @@ PRE_BUFFER_COUNT = 5
 
 async def sendAudioMessage(conn, sentenceType, audios, text):
     if conn.tts.tts_audio_first_sentence:
-        conn.logger.bind(tag=TAG).info(f"发送第一段语音: {text}")
+        conn.logger.bind(tag=TAG).info(f"Sending first speech segment: {text}")
         conn.tts.tts_audio_first_sentence = False
         await send_tts_message(conn, "start", None)
 
@@ -37,7 +37,7 @@ async def sendAudioMessage(conn, sentenceType, audios, text):
     await sendAudio(conn, audios)
     # Log sentence audio message
     if sentenceType is not SentenceType.MIDDLE:
-        conn.logger.bind(tag=TAG).info(f"发送音频消息: {sentenceType}, {text}")
+        conn.logger.bind(tag=TAG).info(f"Sending audio message: {sentenceType}, {text}")
 
     # Send stop message if this is the last text
     if sentenceType == SentenceType.LAST:
@@ -49,15 +49,15 @@ async def sendAudioMessage(conn, sentenceType, audios, text):
 
 async def _wait_for_audio_completion(conn):
     """
-    等待音频队列清空并等待预缓冲包播放完成
+    Wait for the audio queue to empty and pre-buffered packets to finish playing
 
     Args:
-        conn: 连接对象
+        conn: Connection object
     """
     if hasattr(conn, "audio_rate_controller") and conn.audio_rate_controller:
         rate_controller = conn.audio_rate_controller
         conn.logger.bind(tag=TAG).debug(
-            f"等待音频发送完成，队列中还有 {len(rate_controller.queue)} 个包"
+            f"Waiting for audio send completion; {len(rate_controller.queue)} packet(s) remaining in queue"
         )
         await rate_controller.queue_empty_event.wait()
 
@@ -67,17 +67,17 @@ async def _wait_for_audio_completion(conn):
         pre_buffer_playback_time = (PRE_BUFFER_COUNT + 2) * frame_duration_ms / 1000.0
         await asyncio.sleep(pre_buffer_playback_time)
 
-        conn.logger.bind(tag=TAG).debug("音频发送完成")
+        conn.logger.bind(tag=TAG).debug("Audio send completed")
 
 
 async def _send_to_mqtt_gateway(conn, opus_packet, timestamp, sequence):
     """
-    发送带16字节头部的opus数据包给mqtt_gateway
+    Send an Opus packet with a 16-byte header to mqtt_gateway
     Args:
-        conn: 连接对象
-        opus_packet: opus数据包
-        timestamp: 时间戳
-        sequence: 序列号
+        conn: Connection object
+        opus_packet: Opus packet
+        timestamp: Timestamp
+        sequence: Sequence number
     """
     # Add 16-byte header to opus packet
     header = bytearray(16)
@@ -94,12 +94,12 @@ async def _send_to_mqtt_gateway(conn, opus_packet, timestamp, sequence):
 
 async def sendAudio(conn, audios, frame_duration=AUDIO_FRAME_DURATION):
     """
-    发送音频包，使用 AudioRateController 进行精确的流量控制
+    Send audio packets using AudioRateController for precise flow control
 
     Args:
-        conn: 连接对象
-        audios: 单个opus包(bytes) 或 opus包列表
-        frame_duration: 帧时长（毫秒），默认使用全局常量AUDIO_FRAME_DURATION
+        conn: Connection object
+        audios: Single Opus packet (bytes) or list of Opus packets
+        frame_duration: Frame duration (ms), defaults to AUDIO_FRAME_DURATION
     """
     if audios is None or len(audios) == 0:
         return
@@ -123,12 +123,12 @@ async def sendAudio(conn, audios, frame_duration=AUDIO_FRAME_DURATION):
 
 def _get_or_create_rate_controller(conn, frame_duration, is_single_packet):
     """
-    获取或创建 RateController 和 flow_control
+    Get or create RateController and flow_control
 
     Args:
-        conn: 连接对象
-        frame_duration: 帧时长
-        is_single_packet: 是否单包模式（True: TTS流式单包, False: 批量包）
+        conn: Connection object
+        frame_duration: Frame duration
+        is_single_packet: Single-packet mode flag (True: streaming single TTS packet, False: batch packets)
 
     Returns:
         (rate_controller, flow_control)
@@ -164,18 +164,18 @@ def _get_or_create_rate_controller(conn, frame_duration, is_single_packet):
 
 def _start_background_sender(conn, rate_controller, flow_control):
     """
-    启动后台发送循环任务
+    Start background send loop task
 
     Args:
-        conn: 连接对象
-        rate_controller: 速率控制器
-        flow_control: 流控状态
+        conn: Connection object
+        rate_controller: Rate controller
+        flow_control: Flow control state
     """
 
     async def send_callback(packet):
         # Check if aborted
         if conn.client_abort:
-            raise asyncio.CancelledError("客户端已中止")
+            raise asyncio.CancelledError("Client aborted")
 
         conn.last_activity_time = time.time() * 1000
         await _do_send_audio(conn, packet, flow_control)
@@ -189,14 +189,14 @@ async def _send_audio_with_rate_control(
     conn, audio_list, rate_controller, flow_control, send_delay
 ):
     """
-    使用 rate_controller 发送音频包
+    Send audio packets using rate_controller
 
     Args:
-        conn: 连接对象
-        audio_list: 音频包列表
-        rate_controller: 速率控制器
-        flow_control: 流控状态
-        send_delay: 固定延迟（秒），-1表示使用动态流控
+        conn: Connection object
+        audio_list: List of audio packets
+        rate_controller: Rate controller
+        flow_control: Flow control state
+        send_delay: Fixed delay (seconds); -1 uses dynamic flow control
     """
     for packet in audio_list:
         if conn.client_abort:
@@ -220,7 +220,7 @@ async def _send_audio_with_rate_control(
 
 async def _do_send_audio(conn, opus_packet, flow_control):
     """
-    执行实际的音频发送
+    Perform the actual audio send
     """
     packet_index = flow_control.get("packet_count", 0)
     sequence = flow_control.get("sequence", 0)
@@ -240,7 +240,7 @@ async def _do_send_audio(conn, opus_packet, flow_control):
 
 
 async def send_tts_message(conn, state, text=None):
-    """发送 TTS 状态消息"""
+    """Send TTS status message"""
     if text is None and state == "sentence_start":
         return
     message = {"type": "tts", "state": state, "session_id": conn.session_id}
@@ -267,7 +267,7 @@ async def send_tts_message(conn, state, text=None):
 
 
 async def send_stt_message(conn, text):
-    """发送 STT 状态消息"""
+    """Send STT status message"""
     end_prompt_str = conn.config.get("end_prompt", {}).get("prompt")
     if end_prompt_str and end_prompt_str == text:
         await send_tts_message(conn, "start")

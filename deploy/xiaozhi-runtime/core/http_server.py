@@ -15,19 +15,19 @@ class SimpleHttpServer:
         self.vision_handler = VisionHandler(config)
 
     def _get_websocket_url(self, local_ip: str, port: int) -> str:
-        """获取websocket地址
+        """Get WebSocket URL
 
         Args:
-            local_ip: 本地IP地址
-            port: 端口号
+            local_ip: Local IP address
+            port: Port number
 
         Returns:
-            str: websocket地址
+            str: WebSocket URL
         """
         server_config = self.config["server"]
         websocket_config = server_config.get("websocket")
 
-        if websocket_config and "你" not in websocket_config:
+        if websocket_config and "\u4f60" not in websocket_config:
             return websocket_config
         else:
             return f"ws://{local_ip}:{port}/xiaozhi/v1/"
@@ -85,8 +85,8 @@ class SimpleHttpServer:
                 while True:
                     await asyncio.sleep(3600)  # Check every 1 hour
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"HTTP服务器启动失败: {e}")
+            self.logger.bind(tag=TAG).error(f"Failed to start HTTP server: {e}")
             import traceback
 
-            self.logger.bind(tag=TAG).error(f"错误堆栈: {traceback.format_exc()}")
+            self.logger.bind(tag=TAG).error(f"Stack trace: {traceback.format_exc()}")
             raise

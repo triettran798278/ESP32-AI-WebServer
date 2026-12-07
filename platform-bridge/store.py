@@ -85,7 +85,7 @@ DEFAULT_AGENTS = [
         "memories": [
             {
                 "id": "mem_01",
-                "content": "Người dùng thích câu trả lời ngắn gọn, ưu tiên nhiệt độ phòng khách và điều khiển rèm cửa.",
+                "content": "Người dùng thích câu trả lời ngắn gọn, ưu tiên theo dõi nhiệt độ và điều khiển đèn, quạt ở phòng khách và phòng ngủ.",
                 "createdAt": "Hôm nay",
                 "type": "context"
             }

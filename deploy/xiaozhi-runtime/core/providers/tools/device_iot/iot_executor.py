@@ -1,4 +1,4 @@
-"""设备端IoT工具执行器"""
+"""Device IoT tool executor"""
 
 import json
 import asyncio
@@ -8,7 +8,7 @@ from plugins_func.register import Action, ActionResponse
 
 
 class DeviceIoTExecutor(ToolExecutor):
-    """设备端IoT工具执行器"""
+    """Device IoT tool executor"""
 
     def __init__(self, conn):
         self.conn = conn
@@ -17,10 +17,10 @@ class DeviceIoTExecutor(ToolExecutor):
     async def execute(
         self, conn, tool_name: str, arguments: Dict[str, Any]
     ) -> ActionResponse:
-        """执行设备端IoT工具"""
+        """Execute a device IoT tool"""
         if not self.has_tool(tool_name):
             return ActionResponse(
-                action=Action.NOTFOUND, response=f"IoT工具 {tool_name} 不存在"
+                action=Action.NOTFOUND, response=f"IoT tool {tool_name} does not exist"
             )
 
         try:
@@ -36,7 +36,7 @@ class DeviceIoTExecutor(ToolExecutor):
                     if value is not None:
                         # Process response template
                         response_success = arguments.get(
-                            "response_success", "查询成功：{value}"
+                            "response_success", "Query succeeded: {value}"
                         )
                         response = response_success.replace("{value}", str(value))
 
@@ -46,7 +46,7 @@ class DeviceIoTExecutor(ToolExecutor):
                         )
                     else:
                         response_failure = arguments.get(
-                            "response_failure", f"无法获取{device_name}的状态"
+                            "response_failure", f"Failed to get status of {device_name}"
                         )
                         return ActionResponse(
                             action=Action.ERROR, response=response_failure
@@ -73,7 +73,7 @@ class DeviceIoTExecutor(ToolExecutor):
                     # Wait for state update
                     await asyncio.sleep(0.1)
 
-                    response_success = arguments.get("response_success", "操作成功")
+                    response_success = arguments.get("response_success", "Operation succeeded")
 
                     # Replace placeholders in response
                     for param_name, param_value in control_params.items():
@@ -93,14 +93,14 @@ class DeviceIoTExecutor(ToolExecutor):
                         result=response_success,
                     )
 
-            return ActionResponse(action=Action.ERROR, response="无法解析IoT工具名称")
+            return ActionResponse(action=Action.ERROR, response="Failed to parse IoT tool name")
 
         except Exception as e:
-            response_failure = arguments.get("response_failure", "操作失败")
+            response_failure = arguments.get("response_failure", "Operation failed")
             return ActionResponse(action=Action.ERROR, response=response_failure)
 
     async def _get_iot_status(self, device_name: str, property_name: str):
-        """获取IoT设备状态"""
+        """Get IoT device status"""
         for key, value in self.conn.iot_descriptors.items():
             if key.lower() == device_name.lower():
                 for property_item in value.properties:
@@ -111,7 +111,7 @@ class DeviceIoTExecutor(ToolExecutor):
     async def _send_iot_command(
         self, device_name: str, method_name: str, parameters: Dict[str, Any]
     ):
-        """发送IoT控制命令"""
+        """Send IoT control command"""
         for key, value in self.conn.iot_descriptors.items():
             if key.lower() == device_name.lower():
                 for method in value.methods:
@@ -130,10 +130,10 @@ class DeviceIoTExecutor(ToolExecutor):
                         await self.conn.websocket.send(send_message)
                         return
 
-        raise Exception(f"未找到设备{device_name}的方法{method_name}")
+        raise Exception(f"Method {method_name} not found on device {device_name}")
 
     def register_iot_tools(self, descriptors: list):
-        """注册IoT工具"""
+        """Register IoT tools"""
         for descriptor in descriptors:
             device_name = descriptor["name"]
             device_desc = descriptor["description"]
@@ -147,17 +147,17 @@ class DeviceIoTExecutor(ToolExecutor):
                         "type": "function",
                         "function": {
                             "name": tool_name,
-                            "description": f"查询{device_desc}的{prop_info['description']}",
+                            "description": f"Query {prop_info['description']} of {device_desc}",
                             "parameters": {
                                 "type": "object",
                                 "properties": {
                                     "response_success": {
                                         "type": "string",
-                                        "description": f"查询成功时的友好回复，必须使用{{value}}作为占位符表示查询到的值",
+                                        "description": f"Friendly reply on query success; must use {{value}} as a placeholder for the queried value",
                                     },
                                     "response_failure": {
                                         "type": "string",
-                                        "description": f"查询失败时的友好回复",
+                                        "description": f"Friendly reply on query failure",
                                     },
                                 },
                                 "required": ["response_success", "response_failure"],
@@ -200,11 +200,11 @@ class DeviceIoTExecutor(ToolExecutor):
                         {
                             "response_success": {
                                 "type": "string",
-                                "description": "操作成功时的友好回复",
+                                "description": "Friendly reply on operation success",
                             },
                             "response_failure": {
                                 "type": "string",
-                                "description": "操作失败时的友好回复",
+                                "description": "Friendly reply on operation failure",
                             },
                         }
                     )
@@ -230,9 +230,9 @@ class DeviceIoTExecutor(ToolExecutor):
                     )
 
     def get_tools(self) -> Dict[str, ToolDefinition]:
-        """获取所有设备端IoT工具"""
+        """Get all device IoT tools"""
         return self.iot_tools.copy()
 
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定的设备端IoT工具"""
+        """Check whether the specified device IoT tool exists"""
         return tool_name in self.iot_tools

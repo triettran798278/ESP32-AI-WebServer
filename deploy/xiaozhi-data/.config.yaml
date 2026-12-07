@@ -15,4 +15,6 @@ manager-api:
 
 prompt_template: agent-base-prompt.txt
 close_connection_no_voice_time: 120
-exit_commands: ["退出", "再见", "拜拜", "stop", "exit", "quit"]
+exit_commands: ["stop", "exit", "quit", "tạm biệt", "dừng lại"]
+end_prompt:
+  enable: false

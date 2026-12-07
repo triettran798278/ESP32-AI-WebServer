@@ -102,7 +102,7 @@ _CONTROL_REQUEST_RE = re.compile(
 _ABSTRACT_CONTROL_RE = re.compile(
     r"^(?!.*\?)(?!.*\b(?:if|when|nếu|khi|what|which|how|check|status|kiểm tra|xem|bao nhiêu|là gì)\b)"
     r".*(?:\b(?:too\s+(?:hot|warm|dark|humid|stuffy)|it(?:'s|\s+is)\s+(?:hot|warm|dark|humid|stuffy)|going\s+to\s+(?:sleep|bed)|good\s*night|leaving\s+home)\b"
-    r"|(?:nóng\s+quá|tối\s+quá|tối\s+thui|tối\s+om|ẩm\s+quá|bí\s+quá|ngộp\s+quá|đi\s+ngủ|ra\s+khỏi\s+nhà|tắt\s+hết|mở\s+đèn))",
+    r"|(?:nóng\s+quá|hơi\s+nóng|oi\s+bức|nực(?:\s+quá)?|tối\s+quá|hơi\s+tối|trời\s+tối|không\s+thấy\s+đường|bật\s+sáng|sáng\s+lên|tối\s+thui|tối\s+om|ẩm\s+quá|bí\s+quá|ngộp\s+quá|đi\s+ngủ|ngủ\s+thôi|ra\s+ngoài|ra\s+khỏi\s+nhà|tắt\s+hết|mở\s+đèn))",
     re.IGNORECASE,
 )
 _DESCRIBED_ACTION_RE = re.compile(
@@ -193,9 +193,9 @@ def _infer_user_categories(user_text: str) -> set:
     """Infer explicit or environmental appliance categories from user phrasing."""
     raw = (user_text or "").lower()
     cats = set()
-    if re.search(r"\b(?:lights?|lamps?|bulbs?|dark|dim|bright)\b|đèn|tối\s*(?:quá|thui|om|mù)?|sáng\s+lên", raw):
+    if re.search(r"\b(?:lights?|lamps?|bulbs?|dark|dim|bright)\b|đèn|tối\s*(?:quá|thui|om|mù)?|hơi\s+tối|trời\s+tối|không\s+thấy\s+đường|bật\s+sáng|sáng\s+lên", raw):
         cats.add("light")
-    if re.search(r"\b(?:fans?|exhaust|ventilator|hot|warm|humid|stuffy)\b|quạt|hút|nóng|ẩm|bí|ngộp", raw):
+    if re.search(r"\b(?:fans?|exhaust|ventilator|hot|warm|humid|stuffy)\b|quạt|hút|nóng|ẩm|bí|ngộp|oi\s+bức|nực", raw):
         cats.add("fan")
     if re.search(r"\b(?:locks?|unlock|locked)\b|khóa", raw):
         cats.add("lock")
@@ -570,18 +570,45 @@ def load_cached_catalog(config: Dict[str, Any], profile_id: Optional[str]) -> Op
         return None
 
 
+_AREA_VI_LABELS = {
+    "living_room": "Phòng khách",
+    "kitchen": "Bếp",
+    "bathroom": "Phòng tắm",
+    "bedroom": "Phòng ngủ",
+    "hallway": "Hành lang",
+    "garage": "Gara",
+    "balcony": "Ban công",
+    "entrance": "Cửa chính",
+}
+
+
+def _area_vi_label(area: str) -> str:
+    if area in _AREA_VI_LABELS:
+        return _AREA_VI_LABELS[area]
+    match = re.match(r"^([a-z_]+)_(\d+)$", area)
+    if match and match.group(1) in _AREA_VI_LABELS:
+        return f"{_AREA_VI_LABELS[match.group(1)]} {match.group(2)}"
+    return ""
+
+
 def format_catalog_for_prompt(catalog: Optional[ActionCatalog], read_only: bool = False) -> str:
-    """Format compiled targets cleanly so small LLMs ground onto exact target_ids."""
+    """Format compiled targets grouped by room so small LLMs ground onto exact target_ids."""
     if not catalog or (not catalog.targets and not catalog.devices):
         return ""
-    lines = ["Discovered ThingsBoard targets (use exact target_id with control_targets):"]
+    lines = ["Home device tree (use exact target_id with control_targets):"]
     if not catalog.targets:
         for dev in catalog.devices:
             lines.append(f"- {dev['name']} (id: {dev['id']}, {dev.get('availability', 'unknown')}): no controllable RPC actions advertised")
     else:
+        by_area: Dict[str, List[ActionTarget]] = {}
         for t in catalog.targets:
-            acts = "read-only" if read_only else ", ".join(t.actions.keys())
-            lines.append(f"- {t.target_id} [{t.category}] (device: {t.device_name}, {t.availability}): {t.label} | actions: {acts}")
+            by_area.setdefault(t.area, []).append(t)
+        for area, area_targets in by_area.items():
+            vi = _area_vi_label(area)
+            lines.append(f"- {area} ({vi}):" if vi else f"- {area}:")
+            for t in area_targets:
+                acts = "read-only" if read_only else ", ".join(t.actions.keys())
+                lines.append(f"  - {t.target_id} [{t.category}] (device: {t.device_name}, {t.availability}): {t.label} | actions: {acts}")
         if not read_only:
             lines.append("Group shortcuts for control_targets: 'all_lights' (all [light]), 'all_fans' (all [fan]), 'all' (every target).")
     if catalog.custom_methods and not read_only:
@@ -649,7 +676,10 @@ def resolve_catalog_target(catalog: ActionCatalog, raw_id: str) -> Tuple[Optiona
 
 
 def _target_identity_tokens(target: ActionTarget) -> List[str]:
-    raw_parts = f"{target.area} {target.device_name} {target.label} {' '.join(target.aliases)}"
+    if target.area and target.area != _slug(target.device_name):
+        raw_parts = f"{target.area} {target.label}"
+    else:
+        raw_parts = f"{target.area} {target.device_name} {target.label} {' '.join(target.aliases)}"
     out = []
     for tok in _tokens(raw_parts):
         if tok in _STOPWORDS and not (len(tok) == 1 and tok.isalpha()):
@@ -676,6 +706,7 @@ def _effective_user_tokens(clause_text: str, catalog_tokens: set) -> List[str]:
 
 def _score_clause_for_target(user_tokens: Sequence[str], target: ActionTarget) -> int:
     t_tokens = _target_identity_tokens(target)
+    t_set = set(t_tokens)
     score = 0
     for u in user_tokens:
         if u in t_tokens:
@@ -684,7 +715,32 @@ def _score_clause_for_target(user_tokens: Sequence[str], target: ActionTarget) -
             score += 1
         elif u.isdigit() and u in t_tokens:
             score += 1
+        elif any(
+            (u in left and (t_set & right)) or (u in right and (t_set & left))
+            for left, right in _BILINGUAL_EQUIV
+        ):
+            score += 1
     return score
+
+
+def _unambiguous_catalog_matches(user_text: str, catalog: Optional[ActionCatalog]) -> List[ActionTarget]:
+    if not catalog or not catalog.targets:
+        return []
+    cats = _infer_user_categories(user_text)
+    if len(cats) != 1:
+        return []
+    wanted = next(iter(cats))
+    pool = [t for t in catalog.targets if t.category == wanted]
+    if not pool:
+        return []
+    all_cat_tokens = {tok for t in catalog.targets for tok in _target_identity_tokens(t)}
+    u_toks = _effective_user_tokens(user_text, all_cat_tokens)
+    scored = [(t, _score_clause_for_target(u_toks, t)) for t in pool]
+    best = max(sc for _, sc in scored)
+    if best <= 0:
+        return []
+    top = [t for t, sc in scored if sc == best]
+    return top if len({t.area for t in top}) == 1 else []
 
 
 def _matching_clause(user_text: str, target: ActionTarget) -> str:
@@ -928,20 +984,33 @@ def build_system_prompt(base_prompt: str, catalog: Optional[ActionCatalog], can_
         parts.append("No cached IoT target catalog is loaded yet. Call inspect_home first when the user asks about or wants to control devices.")
 
     if can_control:
+        light_target = (
+            next((t for t in catalog.targets if t.category == "light" and "living" in t.area), None)
+            or next((t for t in catalog.targets if t.category == "light"), None)
+        ) if catalog else None
+        fan_target = next((t for t in catalog.targets if t.category == "fan"), None) if catalog else None
+        light_ex = light_target.target_id if light_target else "<room>.light"
+        light_room_vi = (_area_vi_label(light_target.area) if light_target else "") or "Phòng khách"
+        fan_ex = fan_target.target_id if fan_target else "<room>.fan"
+        fan_room_vi = (_area_vi_label(fan_target.area) if fan_target else "") or "Phòng ngủ"
         parts.append(
             "Tool-calling rules (strictly follow):\n"
             "1. Never invent device data, state changes, or RPC success. Only report actions returned by executed tool calls.\n"
             "2. Call control_targets with turn_on=[...], turn_off=[...], or toggle=[...] using exact target_ids (or group selectors 'all_lights', 'all_fans', 'all').\n"
             "3. Map abstract, environmental, and scene requests directly to control_targets (do NOT read telemetry or ask permission first):\n"
             "   - Hot / warm / nóng -> turn_on=[<room>.fan] (pick the [fan], NEVER the [light]).\n"
-            "   - Dark / tối -> turn_on=[<room>.light] (pick the [light]).\n"
+            "   - Dark / tối / không thấy đường -> turn_on=[<room>.light] (pick the [light], ALWAYS turn_on, NEVER turn_off).\n"
             "   - Humid / stuffy / ẩm / bí / ngộp -> turn_on=[<room>.exhaust_fan / fan].\n"
             "   - 'all lights' / 'tắt hết đèn' / bedtime ('going to sleep' / 'good night' / 'đi ngủ') -> turn_off=['all_lights'] ONLY (keep fans ON, NEVER turn off [fan] targets for bedtime; e.g. 'Tôi đi ngủ đây' -> control_targets(turn_off=['all_lights'])).\n"
             "   - 'leaving home' / 'turn everything off' / 'ra khỏi nhà' / 'tắt hết' -> turn_off=['all'].\n"
             "4. For sensor questions or conditionals ('if temp > ...' / 'nếu ...'), call get_telemetry first. On conditionals, evaluate the numbers carefully: if the condition is FALSE, do NOT call control_targets — just report the reading.\n"
             "5. Ambiguity & safety: If a request is ambiguous across multiple rooms/devices (e.g. 'turn off bed' or 'bật đèn phòng ngủ' when Bedroom 1 and Bedroom 2 both exist, or a bare room name with both light and fan), DO NOT guess and DO NOT call control_targets — ask the user to clarify.\n"
             "6. If a requested device or capability does not exist (e.g. brightness/dimmer, timer, AC, or an unknown device), refuse directly without calling control_targets on unrelated devices.\n"
-            "7. Never repeat an RPC that already succeeded in this turn."
+            "7. Never repeat an RPC that already succeeded in this turn.\n"
+            "Examples (call control_targets immediately, no text explanation):\n"
+            f"- '{light_room_vi} hơi tối' -> control_targets(turn_on=['{light_ex}'])\n"
+            f"- '{fan_room_vi} nóng quá' -> control_targets(turn_on=['{fan_ex}'])\n"
+            "- 'Tôi đi ngủ đây' -> control_targets(turn_off=['all_lights'])"
         )
     else:
         parts.append(
@@ -1216,6 +1285,7 @@ async def run_tool_pipeline(
     validate_origin: Callable[[str], str],
     ollama_url: str,
     model_name: str,
+    api_key: str = "",
 ) -> Dict[str, Any]:
     """Run the 5-stage LLM + ThingsBoard tool-calling pipeline for one user turn."""
     import httpx
@@ -1231,8 +1301,18 @@ async def run_tool_pipeline(
     can_control = bool(tb_host and tb_key and not read_only)
     profile_id = agent.get("id")
 
-    # Stage 1: Load cached catalog locally (zero HTTP calls).
+    # Stage 1: Load cached catalog locally, or auto-bootstrap from ThingsBoard on cache miss.
     catalog: Optional[ActionCatalog] = load_cached_catalog(validated_tb_conf, profile_id) if tb_host and tb_key else None
+    if catalog is None and tb_host and tb_key:
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as tb_client:
+                boot_res = await agent_api_tools.execute(
+                    tb_client, validated_tb_conf, "discover_capabilities", {}, read_only=read_only, profile_id=profile_id
+                )
+            if isinstance(boot_res, dict) and boot_res.get("success") and boot_res.get("capabilities"):
+                catalog = compile_action_catalog(boot_res["capabilities"])
+        except Exception as exc:
+            logger.debug("Auto-bootstrap capability discovery failed: %s", exc)
 
     # Stage 2: Build focused tool surface & grounded prompt.
     pipeline_tools = build_pipeline_tools(
@@ -1576,6 +1656,8 @@ async def run_tool_pipeline(
             return res_str, [{"id": tc_id, "name": tool_name, "arguments": args_json, "result": res_str}]
 
     # Stage 4 & 5: Multi-round execution loop + Response Integrity Guard.
+    completions_url = f"{ollama_url}/chat/completions" if ollama_url.endswith("/v1") else f"{ollama_url}/v1/chat/completions"
+    llm_headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     async with httpx.AsyncClient(timeout=25.0) as client:
         waiting_retried = False
         empty_retried = False
@@ -1584,7 +1666,8 @@ async def run_tool_pipeline(
 
         for _attempt in range(MAX_TOOL_ROUNDS):
             model_response = await client.post(
-                f"{ollama_url}/v1/chat/completions",
+                completions_url,
+                headers=llm_headers,
                 json={"model": model_name, "messages": messages, "tools": pipeline_tools, "stream": False, "temperature": 0.1 if empty_retried else 0},
             )
             model_response.raise_for_status()
@@ -1646,10 +1729,16 @@ async def run_tool_pipeline(
                     except (ValueError, TypeError):
                         retryable_cat_err = False
 
+                definite_matches = _unambiguous_catalog_matches(user_text, catalog)
                 missing_control_rpc = (
                     is_control_request
                     and (not rpc_attempted or retryable_cat_err)
-                    and not ((executed_tools or catalog is not None) and _NOT_FOUND_REPLY_RE.search(content) and not _UNVERIFIED_ACTION_RE.search(content))
+                    and not (
+                        (executed_tools or catalog is not None)
+                        and not definite_matches
+                        and _NOT_FOUND_REPLY_RE.search(content)
+                        and not _UNVERIFIED_ACTION_RE.search(content)
+                    )
                 )
                 if not rpc_sent and (_UNVERIFIED_ACTION_RE.search(content) or missing_control_rpc):
                     if action_nudges >= 2:
@@ -1661,11 +1750,21 @@ async def run_tool_pipeline(
                     else:
                         action_nudges += 1
                         messages.append({"role": "assistant", "content": "I have not executed the device action yet."})
-                        hint = (
-                            f"Call control_targets now with turn_on=[...], turn_off=[...], or toggle=[...] using exact target_ids ({', '.join(t.target_id for t in catalog.targets)}), or ask for clarification if ambiguous."
-                            if catalog and catalog.targets
-                            else "Call inspect_home or execute_device_action now using a registered method (or say not found if the device does not exist)."
-                        )
+                        if definite_matches:
+                            match_ids = ", ".join(t.target_id for t in definite_matches)
+                            needs_on = bool(
+                                re.search(r"tối|không\s+thấy\s+đường|bật\s+sáng|sáng\s+lên|nóng|oi\s+bức|nực|ẩm|bí|ngộp|\b(?:dark|hot|warm|humid|stuffy)\b", user_text, re.IGNORECASE)
+                                and not re.search(r"\b(?:tắt|turn\s+off|switch\s+off|power\s+off)\b", user_text, re.IGNORECASE)
+                            )
+                            hint = (
+                                f"Call control_targets now with turn_on=[...] using the matching target_id(s): {match_ids}."
+                                if needs_on
+                                else f"Call control_targets now using the matching target_id(s): {match_ids}."
+                            )
+                        elif catalog and catalog.targets:
+                            hint = f"Call control_targets now with turn_on=[...], turn_off=[...], or toggle=[...] using exact target_ids ({', '.join(t.target_id for t in catalog.targets)}), or ask for clarification if ambiguous."
+                        else:
+                            hint = "Call inspect_home or execute_device_action now using a registered method (or say not found if the device does not exist)."
                         messages.append({"role": "user", "content": f"No control tool was called yet for {user_text!r}. {hint}"})
                         continue
 
@@ -1711,7 +1810,8 @@ async def run_tool_pipeline(
                 )
 
         final_response = await client.post(
-            f"{ollama_url}/v1/chat/completions",
+            completions_url,
+            headers=llm_headers,
             json={"model": model_name, "messages": messages, "stream": False, "temperature": 0},
         )
         final_response.raise_for_status()

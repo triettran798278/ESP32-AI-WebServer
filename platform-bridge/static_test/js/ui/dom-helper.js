@@ -14,10 +14,10 @@ let visualizerCanvas = document.getElementById('audioVisualizer');
 // Update style based on OTA connection status
 export function otaStatusStyle(flan) {
     if (flan) {
-        document.getElementById('otaStatus').textContent = 'OTA已连接';
+        document.getElementById('otaStatus').textContent = 'OTA Connected';
         document.getElementById('otaStatus').style.color = 'green';
     } else {
-        document.getElementById('otaStatus').textContent = 'OTA未连接';
+        document.getElementById('otaStatus').textContent = 'OTA Disconnected';
         document.getElementById('otaStatus').style.color = 'red';
     }
 }

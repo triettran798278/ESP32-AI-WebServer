@@ -711,6 +711,78 @@ class ToolPipelineUnitTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.loads(res3["tool_calls"][1]["result"])["error_code"], "condition_not_met")
         self.assertIn("32.2", res3["reply"])
 
+    def test_room_grouped_device_tree_bilingual_scoring_and_abstract_regex(self):
+        catalog = pipeline.compile_action_catalog(_apartment_capabilities())
+        tree_text = pipeline.format_catalog_for_prompt(catalog)
+        self.assertIn("Home device tree", tree_text)
+        self.assertIn("- living_room (Phòng khách):", tree_text)
+        self.assertIn("  - living_room.ceiling_light [light]", tree_text)
+
+        # English-only Living Room & Bedroom devices without Vietnamese relay descriptions
+        en_caps = [
+            {
+                "device_id": "en-living", "device_name": "Living Room", "device_type": "default",
+                "method": "setLight", "schema_complete": True, "availability": "online",
+                "parameter_schema": {"type": "object", "properties": {"state": {"type": "boolean"}}},
+            },
+            {
+                "device_id": "en-bed", "device_name": "Bedroom", "device_type": "default",
+                "method": "setLight", "schema_complete": True, "availability": "online",
+                "parameter_schema": {"type": "object", "properties": {"state": {"type": "boolean"}}},
+            },
+        ]
+        en_catalog = pipeline.compile_action_catalog(en_caps)
+        living_light = en_catalog.get("living_room.light")
+        self.assertIsNotNone(living_light)
+        self.assertIsNone(pipeline.check_user_ambiguity("bật đèn phòng khách", [], [living_light], en_catalog))
+        self.assertIsNone(pipeline.check_user_ambiguity("phòng khách hơi tối", [], [living_light], en_catalog))
+
+        for phrase in ("phòng khách hơi tối", "trời tối rồi", "phòng khách không thấy đường", "phòng ngủ 1 oi bức"):
+            self.assertIsNotNone(pipeline._ABSTRACT_CONTROL_RE.search(phrase), f"Expected abstract match for {phrase!r}")
+
+        # Shared device_name ('Living Room' hosting both living_room and kitchen) must not cause ambiguity
+        living_ceiling = catalog.get("living_room.ceiling_light")
+        self.assertIsNone(pipeline.check_user_ambiguity("bật đèn phòng khách", [], [living_ceiling], catalog))
+        self.assertEqual(pipeline._unambiguous_catalog_matches("phòng khách không thấy đường", catalog), [living_ceiling])
+        self.assertEqual(pipeline._unambiguous_catalog_matches("bật đèn phòng ngủ", catalog), [])
+        self.assertEqual(pipeline._unambiguous_catalog_matches("bật quạt bếp", catalog), [])
+
+    async def test_stage1_auto_bootstrap_populates_room_tree_when_cache_empty(self):
+        caps = _apartment_capabilities()
+        agent = {
+            "id": "agent-boot", "name": "QA", "language": "vi", "tool_policy": "full_control",
+            "integrations": {"thingsboard": {"host": "http://tb.test", "api_key": "private"}},
+        }
+
+        async def fake_execute(client, cfg, name, args, read_only=False, profile_id=None):
+            if name == "discover_capabilities":
+                return {"success": True, "capabilities": caps}
+            return {"success": False}
+
+        def resp(data):
+            r = MagicMock(status_code=200)
+            r.json.return_value = data
+            r.raise_for_status = lambda: None
+            return r
+
+        client = AsyncMock()
+        client.post.return_value = resp({"choices": [{"message": {"content": "Xin chào!"}}]})
+        ctx = MagicMock()
+        ctx.__aenter__ = AsyncMock(return_value=client)
+        ctx.__aexit__ = AsyncMock(return_value=False)
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.dict(os.environ, {"PLATFORM_DATA_DIR": tmp}), \
+                patch("httpx.AsyncClient", return_value=ctx), \
+                patch.object(api_tools, "execute", side_effect=fake_execute) as exec_mock:
+            res = await bridge.run_agent_chat(agent, bridge.AgentChatRequest(message="Xin chào"))
+
+        self.assertEqual(res["reply"], "Xin chào!")
+        self.assertEqual(exec_mock.call_args_list[0].args[2], "discover_capabilities")
+        system_msg = client.post.call_args_list[0].kwargs["json"]["messages"][0]["content"]
+        self.assertIn("- living_room (Phòng khách):", system_msg)
+        self.assertIn("living_room.ceiling_light", system_msg)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -26,7 +26,7 @@ class LLMProvider(LLMProviderBase):
             if self.is_No_prompt:
                 dialogue.pop(0)
                 logger.bind(tag=TAG).debug(
-                    f"【阿里百练API服务】处理后的dialogue: {dialogue}"
+                    f"[AliBailian API] Processed dialogue: {dialogue}"
                 )
 
             # Build call parameters
@@ -44,7 +44,7 @@ class LLMProvider(LLMProviderBase):
                 call_params["memory_id"] = self.memory_id
                 call_params["prompt"] = prompt
                 logger.bind(tag=TAG).debug(
-                    f"【阿里百练API服务】处理后的prompt: {prompt}"
+                    f"[AliBailian API] Processed prompt: {prompt}"
                 )
 
             # Optionally set custom API base URL (ignore if configured as compatibility-mode URL)
@@ -55,7 +55,7 @@ class LLMProvider(LLMProviderBase):
 
             # Streaming (SDK returns an iterable when stream=True; otherwise a single response object)
             logger.bind(tag=TAG).debug(
-                f"【阿里百练API服务】构造参数: {dict(call_params, api_key='***')}"
+                f"[AliBailian API] Request params: {dict(call_params, api_key='***')}"
             )
 
             last_text = ""
@@ -63,7 +63,7 @@ class LLMProvider(LLMProviderBase):
                 for resp in responses:
                     if resp.status_code != HTTPStatus.OK:
                         logger.bind(tag=TAG).error(
-                            f"code={resp.status_code}, message={resp.message}, 请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code"
+                            f"code={resp.status_code}, message={resp.message}, see docs: https://help.aliyun.com/zh/model-studio/developer-reference/error-code"
                         )
                         continue
                     current_text = getattr(getattr(resp, "output", None), "text", None)
@@ -82,13 +82,13 @@ class LLMProvider(LLMProviderBase):
                 # Non-streaming fallback (return all at once)
                 if responses.status_code != HTTPStatus.OK:
                     logger.bind(tag=TAG).error(
-                        f"code={responses.status_code}, message={responses.message}, 请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code"
+                        f"code={responses.status_code}, message={responses.message}, see docs: https://help.aliyun.com/zh/model-studio/developer-reference/error-code"
                     )
-                    yield "【阿里百练API服务响应异常】"
+                    yield "[AliBailian API response error]"
                 else:
                     full_text = getattr(getattr(responses, "output", None), "text", "")
                     logger.bind(tag=TAG).info(
-                        f"【阿里百练API服务】完整响应长度: {len(full_text)}"
+                        f"[AliBailian API] Full response length: {len(full_text)}"
                     )
                     for i in range(0, len(full_text), self.streaming_chunk_size):
                         chunk = full_text[i:i + self.streaming_chunk_size]
@@ -96,14 +96,14 @@ class LLMProvider(LLMProviderBase):
                             yield chunk
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"【阿里百练API服务】响应异常: {e}")
-            yield "【LLM服务响应异常】"
+            logger.bind(tag=TAG).error(f"[AliBailian API] Response error: {e}")
+            yield "[LLM service response error]"
 
     def response_with_functions(self, session_id, dialogue, functions=None):
         # Alibaba Bailian does not currently support native function calls; fall back to plain text streaming for compatibility.
         # Callers consume (content, tool_calls), so always yield (token, None).
         logger.bind(tag=TAG).warning(
-            "阿里百练未实现原生 function call，已回退为纯文本流式输出"
+            "Alibaba Bailian does not support native function calls; falling back to plain-text streaming"
         )
         for token in self.response(session_id, dialogue):
             yield token, None

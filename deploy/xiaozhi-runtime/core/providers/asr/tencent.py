@@ -34,16 +34,16 @@ class ASRProvider(ASRProviderBase):
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """将语音数据转换为文本"""
+        """Convert speech audio data to text"""
         if not opus_data:
-            logger.bind(tag=TAG).warning("音频数据为空！")
+            logger.bind(tag=TAG).warning("Audio data is empty!")
             return None, None
 
         file_path = None
         try:
             # Check if configuration is set
             if not self.secret_id or not self.secret_key:
-                logger.bind(tag=TAG).error("腾讯云语音识别配置未设置，无法进行识别")
+                logger.bind(tag=TAG).error("Tencent Cloud ASR config not set, cannot recognize")
                 return None, file_path
 
             # Decode Opus audio data to PCM
@@ -74,17 +74,17 @@ class ASRProvider(ASRProviderBase):
 
             if result:
                 logger.bind(tag=TAG).debug(
-                    f"腾讯云语音识别耗时: {time.time() - start_time:.3f}s | 结果: {result}"
+                    f"Tencent Cloud ASR elapsed: {time.time() - start_time:.3f}s | result: {result}"
                 )
 
             return result, file_path
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"处理音频时发生错误！{e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"Error processing audio: {e}", exc_info=True)
             return None, file_path
 
     def _build_request_body(self, base64_audio: str) -> str:
-        """构建请求体"""
+        """Build request body"""
         request_map = {
             "ProjectId": 0,
             "SubServiceType": 2,  # Short sentence recognition
@@ -97,7 +97,7 @@ class ASRProvider(ASRProviderBase):
         return json.dumps(request_map)
 
     def _get_auth_headers(self, request_body: str) -> Tuple[str, str]:
-        """获取认证头"""
+        """Get authorization headers"""
         try:
             # Get current UTC timestamp
             now = datetime.now(timezone.utc)
@@ -178,13 +178,13 @@ class ASRProvider(ASRProviderBase):
             return timestamp, authorization
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"生成认证头失败: {e}", exc_info=True)
-            raise RuntimeError(f"生成认证头失败: {e}")
+            logger.bind(tag=TAG).error(f"Failed to generate auth headers: {e}", exc_info=True)
+            raise RuntimeError(f"Failed to generate auth headers: {e}")
 
     def _send_request(
         self, request_body: str, timestamp: str, authorization: str
     ) -> Optional[str]:
-        """发送请求到腾讯云API"""
+        """Send request to Tencent Cloud API"""
         headers = {
             "Content-Type": "application/json; charset=utf-8",
             "Host": "asr.tencentcloudapi.com",
@@ -199,7 +199,7 @@ class ASRProvider(ASRProviderBase):
             response = requests.post(self.API_URL, headers=headers, data=request_body)
 
             if not response.ok:
-                raise IOError(f"请求失败: {response.status_code} {response.reason}")
+                raise IOError(f"Request failed: {response.status_code} {response.reason}")
 
             response_json = response.json()
 
@@ -208,31 +208,31 @@ class ASRProvider(ASRProviderBase):
                 error = response_json["Response"]["Error"]
                 error_code = error["Code"]
                 error_message = error["Message"]
-                raise IOError(f"API返回错误: {error_code}: {error_message}")
+                raise IOError(f"API returned error: {error_code}: {error_message}")
 
             # Extract recognition result
             if "Response" in response_json and "Result" in response_json["Response"]:
                 return response_json["Response"]["Result"]
             else:
-                logger.bind(tag=TAG).warning(f"响应中没有识别结果: {response_json}")
+                logger.bind(tag=TAG).warning(f"No recognition result in response: {response_json}")
                 return ""
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"发送请求失败: {e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"Failed to send request: {e}", exc_info=True)
             return None
 
     def _sha256_hex(self, data: str) -> str:
-        """计算字符串的SHA256哈希值"""
+        """Compute SHA256 hex digest of string"""
         digest = hashlib.sha256(data.encode("utf-8")).digest()
         return self._bytes_to_hex(digest)
 
     def _hmac_sha256(self, key, data: str) -> bytes:
-        """计算HMAC-SHA256"""
+        """Compute HMAC-SHA256"""
         if isinstance(key, str):
             key = key.encode("utf-8")
 
         return hmac.new(key, data.encode("utf-8"), hashlib.sha256).digest()
 
     def _bytes_to_hex(self, bytes_data: bytes) -> str:
-        """字节数组转十六进制字符串"""
+        """Convert bytes to lowercase hex string"""
         return "".join(f"{b:02x}" for b in bytes_data)

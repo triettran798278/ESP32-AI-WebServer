@@ -1,4 +1,4 @@
-"""设备端MCP工具执行器"""
+"""Device MCP tool executor"""
 
 from typing import Dict, Any
 from ..base import ToolType, ToolDefinition, ToolExecutor
@@ -7,7 +7,7 @@ from .mcp_handler import call_mcp_tool
 
 
 class DeviceMCPExecutor(ToolExecutor):
-    """设备端MCP工具执行器"""
+    """Device MCP tool executor"""
 
     def __init__(self, conn):
         self.conn = conn
@@ -15,17 +15,17 @@ class DeviceMCPExecutor(ToolExecutor):
     async def execute(
         self, conn, tool_name: str, arguments: Dict[str, Any]
     ) -> ActionResponse:
-        """执行设备端MCP工具"""
+        """Execute a device MCP tool"""
         if not hasattr(conn, "mcp_client") or not conn.mcp_client:
             return ActionResponse(
                 action=Action.ERROR,
-                response="设备端MCP客户端未初始化",
+                response="Device MCP client not initialized",
             )
 
         if not await conn.mcp_client.is_ready():
             return ActionResponse(
                 action=Action.ERROR,
-                response="设备端MCP客户端未准备就绪",
+                response="Device MCP client not ready",
             )
 
         try:
@@ -63,7 +63,7 @@ class DeviceMCPExecutor(ToolExecutor):
             return ActionResponse(action=Action.ERROR, response=str(e))
 
     def get_tools(self) -> Dict[str, ToolDefinition]:
-        """获取所有设备端MCP工具"""
+        """Get all device MCP tools"""
         if not hasattr(self.conn, "mcp_client") or not self.conn.mcp_client:
             return {}
 
@@ -82,7 +82,7 @@ class DeviceMCPExecutor(ToolExecutor):
         return tools
 
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定的设备端MCP工具"""
+        """Check whether the specified device MCP tool exists"""
         if not hasattr(self.conn, "mcp_client") or not self.conn.mcp_client:
             return False
 

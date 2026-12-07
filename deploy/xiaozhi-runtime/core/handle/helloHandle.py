@@ -19,15 +19,15 @@ TAG = __name__
 WAKEUP_CONFIG = {
     "refresh_time": 10,
     "responses": [
-        "我一直都在呢，您请说。",
-        "在的呢，请随时吩咐我。",
-        "来啦来啦，请告诉我吧。",
-        "您请说，我正听着。",
-        "请您讲话，我准备好了。",
-        "请您说出指令吧。",
-        "我认真听着呢，请讲。",
-        "请问您需要什么帮助？",
-        "我在这里，等候您的指令。",
+        "I'm always here, please go ahead.",
+        "I'm here, ready whenever you need me.",
+        "Here I am, please tell me.",
+        "Please go ahead, I'm listening.",
+        "Please speak, I'm ready.",
+        "Please tell me your request.",
+        "I'm listening carefully, go ahead.",
+        "How can I help you?",
+        "I'm right here, awaiting your instructions.",
     ],
 }
 
@@ -39,19 +39,19 @@ _wakeup_response_lock = asyncio.Lock()
 
 
 async def handleHelloMessage(conn, msg_json):
-    """处理hello消息"""
+    """Handle hello message"""
     audio_params = msg_json.get("audio_params")
     if audio_params:
         format = audio_params.get("format")
-        conn.logger.bind(tag=TAG).debug(f"客户端音频格式: {format}")
+        conn.logger.bind(tag=TAG).debug(f"Client audio format: {format}")
         conn.audio_format = format
         conn.welcome_msg["audio_params"] = audio_params
     features = msg_json.get("features")
     if features:
-        conn.logger.bind(tag=TAG).debug(f"客户端特性: {features}")
+        conn.logger.bind(tag=TAG).debug(f"Client features: {features}")
         conn.features = features
         if features.get("mcp"):
-            conn.logger.bind(tag=TAG).debug("客户端支持MCP")
+            conn.logger.bind(tag=TAG).debug("Client supports MCP")
             conn.mcp_client = MCPClient()
             # Send MCP initialize message
             asyncio.create_task(send_mcp_initialize_message(conn))
@@ -97,7 +97,7 @@ async def checkWakeupWords(conn, text):
             "voice": "default",
             "file_path": "config/assets/wakeup_words_short.wav",
             "time": 0,
-            "text": "我在这里哦！",
+            "text": "I'm right here!",
         }
 
     # Get audio data
@@ -105,7 +105,7 @@ async def checkWakeupWords(conn, text):
     # Play wake-word response
     conn.client_abort = False
 
-    conn.logger.bind(tag=TAG).info(f"播放唤醒词回复: {response.get('text')}")
+    conn.logger.bind(tag=TAG).info(f"Playing wake-word response: {response.get('text')}")
     await sendAudioMessage(conn, SentenceType.FIRST, opus_packets, response.get("text"))
     await sendAudioMessage(conn, SentenceType.LAST, [], None)
 

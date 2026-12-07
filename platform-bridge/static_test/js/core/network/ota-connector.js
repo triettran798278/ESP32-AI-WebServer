@@ -11,14 +11,14 @@ export async function webSocketConnect(otaUrl, config) {
     // Send OTA request and get returned WebSocket info
     const otaResult = await sendOTA(otaUrl, config);
     if (!otaResult) {
-        log('无法从OTA服务器获取信息', 'error');
+        log('Failed to get info from OTA server', 'error');
         return;
     }
 
     // Extract WebSocket info from OTA response
     const { websocket } = otaResult;
     if (!websocket || !websocket.url) {
-        log('OTA响应中缺少websocket信息', 'error');
+        log('Missing websocket info in OTA response', 'error');
         return;
     }
 
@@ -40,7 +40,7 @@ export async function webSocketConnect(otaUrl, config) {
 
     const wsurl = connUrl.toString()
 
-    log(`正在连接: ${wsurl}`, 'info');
+    log(`Connecting: ${wsurl}`, 'info');
 
     if (wsurl) {
         document.getElementById('serverUrl').value = wsurl;
@@ -52,11 +52,11 @@ export async function webSocketConnect(otaUrl, config) {
 // Validate configuration
 function validateConfig(config) {
     if (!config.deviceMac) {
-        log('设备MAC地址不能为空', 'error');
+        log('Device MAC address cannot be empty', 'error');
         return false;
     }
     if (!config.clientId) {
-        log('客户端ID不能为空', 'error');
+        log('Client ID cannot be empty', 'error');
         return false;
     }
     return true;
@@ -67,7 +67,7 @@ function validateWsUrl(wsUrl) {
     if (wsUrl === '') return false;
     // Check URL format
     if (!wsUrl.startsWith('ws://') && !wsUrl.startsWith('wss://')) {
-        log('URL格式错误，必须以ws://或wss://开头', 'error');
+        log('Invalid URL format: must start with ws:// or wss://', 'error');
         return false;
     }
     return true

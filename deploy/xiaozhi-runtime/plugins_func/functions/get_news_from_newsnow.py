@@ -10,49 +10,49 @@ logger = setup_logging()
 
 CHANNEL_MAP = {
     "V2EX": "v2ex-share",
-    "知乎": "zhihu",
-    "微博": "weibo",
-    "联合早报": "zaobao",
-    "酷安": "coolapk",
+    "Zhihu": "zhihu",
+    "Weibo": "weibo",
+    "Lianhe Zaobao": "zaobao",
+    "CoolApk": "coolapk",
     "MKTNews": "mktnews-flash",
-    "华尔街见闻": "wallstreetcn-quick",
-    "36氪": "36kr-quick",
-    "抖音": "douyin",
-    "虎扑": "hupu",
-    "百度贴吧": "tieba",
-    "今日头条": "toutiao",
-    "IT之家": "ithome",
-    "澎湃新闻": "thepaper",
-    "卫星通讯社": "sputniknewscn",
-    "参考消息": "cankaoxiaoxi",
-    "远景论坛": "pcbeta-windows11",
-    "财联社": "cls-depth",
-    "雪球": "xueqiu-hotstock",
-    "格隆汇": "gelonghui",
-    "法布财经": "fastbull-express",
+    "WallstreetCN": "wallstreetcn-quick",
+    "36Kr": "36kr-quick",
+    "Douyin": "douyin",
+    "Hupu": "hupu",
+    "Baidu Tieba": "tieba",
+    "Toutiao": "toutiao",
+    "ITHome": "ithome",
+    "The Paper": "thepaper",
+    "Sputnik News": "sputniknewscn",
+    "Reference News": "cankaoxiaoxi",
+    "PCBeta": "pcbeta-windows11",
+    "CLS": "cls-depth",
+    "Xueqiu": "xueqiu-hotstock",
+    "Gelonghui": "gelonghui",
+    "FastBull": "fastbull-express",
     "Solidot": "solidot",
     "Hacker News": "hackernews",
     "Product Hunt": "producthunt",
     "Github": "github-trending-today",
-    "哔哩哔哩": "bilibili-hot-search",
-    "快手": "kuaishou",
-    "靠谱新闻": "kaopu",
-    "金十数据": "jin10",
-    "百度热搜": "baidu",
-    "牛客": "nowcoder",
-    "少数派": "sspai",
-    "稀土掘金": "juejin",
-    "凤凰网": "ifeng",
-    "虫部落": "chongbuluo-latest",
+    "Bilibili": "bilibili-hot-search",
+    "Kuaishou": "kuaishou",
+    "Kaopu News": "kaopu",
+    "Jin10": "jin10",
+    "Baidu Hot Search": "baidu",
+    "Nowcoder": "nowcoder",
+    "SSPai": "sspai",
+    "Juejin": "juejin",
+    "iFeng": "ifeng",
+    "Chongbuluo": "chongbuluo-latest",
 }
 
 
 # Default news sources used when not specified in config
-DEFAULT_NEWS_SOURCES = "澎湃新闻;百度热搜;财联社"
+DEFAULT_NEWS_SOURCES = "The Paper;Baidu Hot Search;CLS"
 
 
 def get_news_sources_from_config(conn):
-    """从配置中获取新闻源字符串"""
+    """Get news sources string from configuration."""
     try:
         # Try getting news sources from plugin config
         if (
@@ -66,48 +66,48 @@ def get_news_sources_from_config(conn):
             ]
 
             if isinstance(news_sources_config, str) and news_sources_config.strip():
-                logger.bind(tag=TAG).debug(f"使用配置的新闻源: {news_sources_config}")
+                logger.bind(tag=TAG).debug(f"Using configured news sources: {news_sources_config}")
                 return news_sources_config
             else:
-                logger.bind(tag=TAG).warning("新闻源配置为空或格式错误，使用默认配置")
+                logger.bind(tag=TAG).warning("News sources config is empty or malformed; using default config")
         else:
-            logger.bind(tag=TAG).debug("未找到新闻源配置，使用默认配置")
+            logger.bind(tag=TAG).debug("News sources config not found; using default config")
 
         return DEFAULT_NEWS_SOURCES
 
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻源配置失败: {e}，使用默认配置")
+        logger.bind(tag=TAG).error(f"Failed to get news sources config: {e}, using default config")
         return DEFAULT_NEWS_SOURCES
 
 
 # Get all available news source names from CHANNEL_MAP
 available_sources = list(CHANNEL_MAP.keys())
-example_sources_str = "、".join(available_sources)
+example_sources_str = ", ".join(available_sources)
 
 GET_NEWS_FROM_NEWSNOW_FUNCTION_DESC = {
     "type": "function",
     "function": {
         "name": "get_news_from_newsnow",
         "description": (
-            "获取最新新闻，随机选择一条新闻进行播报。"
-            f"用户可以选择不同的新闻源，标准的名称是：{example_sources_str}"
-            "例如用户要求百度新闻，其实就是百度热搜。如果没有指定，默认从澎湃新闻获取。"
-            "用户可以要求获取详细内容，此时会获取新闻的详细内容。"
+            "Fetch the latest news and randomly pick one item to report. "
+            f"Users can choose from different news sources; standard names are: {example_sources_str}. "
+            "For example, if the user asks for Baidu news, use Baidu Hot Search. Defaults to The Paper if omitted. "
+            "Users can also ask for full details of the previous news item."
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "source": {
                     "type": "string",
-                    "description": f"新闻源的标准中文名称，例如{example_sources_str}等。可选参数，如果不提供则使用默认新闻源",
+                    "description": f"Standard news source name, e.g. {example_sources_str}. Optional; uses default source if omitted",
                 },
                 "detail": {
                     "type": "boolean",
-                    "description": "是否获取详细内容，默认为false。如果为true，则获取上一条新闻的详细内容",
+                    "description": "Whether to fetch full details, defaults to false. If true, fetches details for the previous news item",
                 },
                 "lang": {
                     "type": "string",
-                    "description": "返回用户使用的语言code，例如zh_CN/zh_HK/en_US/ja_JP等，默认zh_CN",
+                    "description": "Language code for the user response, e.g., zh_CN/zh_HK/en_US/ja_JP, defaults to zh_CN",
                 },
             },
             "required": ["lang"],
@@ -117,7 +117,7 @@ GET_NEWS_FROM_NEWSNOW_FUNCTION_DESC = {
 
 
 def fetch_news_from_api(conn, source="thepaper"):
-    """从API获取新闻列表"""
+    """Fetch news list from API."""
     try:
         api_url = f"https://newsnow.busiyi.world/api/s?id={source}"
 
@@ -134,16 +134,16 @@ def fetch_news_from_api(conn, source="thepaper"):
         if "items" in data:
             return data["items"]
         else:
-            logger.bind(tag=TAG).error(f"获取新闻API响应格式错误: {data}")
+            logger.bind(tag=TAG).error(f"Invalid news API response format: {data}")
             return []
 
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻API失败: {e}")
+        logger.bind(tag=TAG).error(f"Failed to fetch news from API: {e}")
         return []
 
 
 def fetch_news_detail(url):
-    """获取新闻详情页内容并使用MarkItDown清理HTML"""
+    """Fetch news detail page content and clean HTML using MarkItDown."""
     try:
         headers = {"User-Agent": "Mozilla/5.0"}
         response = requests.get(url, headers=headers, timeout=10)
@@ -158,13 +158,13 @@ def fetch_news_detail(url):
 
         # Return notice if cleaned content is empty
         if not clean_text or len(clean_text.strip()) == 0:
-            logger.bind(tag=TAG).warning(f"清理后的新闻内容为空: {url}")
-            return "无法解析新闻详情内容，可能是网站结构特殊或内容受限。"
+            logger.bind(tag=TAG).warning(f"Cleaned news content is empty: {url}")
+            return "Unable to parse news detail content; the site structure may be unsupported or restricted."
 
         return clean_text
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻详情失败: {e}")
-        return "无法获取详细内容"
+        logger.bind(tag=TAG).error(f"Failed to fetch news detail: {e}")
+        return "Unable to fetch detailed content"
 
 
 @register_function(
@@ -173,9 +173,9 @@ def fetch_news_detail(url):
     ToolType.SYSTEM_CTL,
 )
 def get_news_from_newsnow(
-    conn, source: str = "澎湃新闻", detail: bool = False, lang: str = "zh_CN"
+    conn, source: str = "The Paper", detail: bool = False, lang: str = "zh_CN"
 ):
-    """获取新闻并随机选择一条进行播报，或获取上一条新闻的详细内容"""
+    """Fetch news and randomly select one item to report, or fetch details of the previous news item."""
     try:
         # Get currently configured news sources
         news_sources = get_news_sources_from_config(conn)
@@ -190,65 +190,65 @@ def get_news_from_newsnow(
             ):
                 return ActionResponse(
                     Action.REQLLM,
-                    "抱歉，没有找到最近查询的新闻，请先获取一条新闻。",
+                    "Sorry, no recently queried news was found. Please fetch a news item first.",
                     None,
                 )
 
             url = conn.last_newsnow_link.get("url")
-            title = conn.last_newsnow_link.get("title", "未知标题")
+            title = conn.last_newsnow_link.get("title", "Unknown title")
             source_id = conn.last_newsnow_link.get("source_id", "thepaper")
-            source_name = CHANNEL_MAP.get(source_id, "未知来源")
+            source_name = CHANNEL_MAP.get(source_id, "Unknown source")
 
             if not url or url == "#":
                 return ActionResponse(
-                    Action.REQLLM, "抱歉，该新闻没有可用的链接获取详细内容。", None
+                    Action.REQLLM, "Sorry, this news item has no available link for details.", None
                 )
 
             logger.bind(tag=TAG).debug(
-                f"获取新闻详情: {title}, 来源: {source_name}, URL={url}"
+                f"Fetching news detail: {title}, source: {source_name}, URL={url}"
             )
 
             # Fetch news details
             detail_content = fetch_news_detail(url)
 
-            if not detail_content or detail_content == "无法获取详细内容":
+            if not detail_content or detail_content == "Unable to fetch detailed content":
                 return ActionResponse(
                     Action.REQLLM,
-                    f"抱歉，无法获取《{title}》的详细内容，可能是链接已失效或网站结构发生变化。",
+                    f"Sorry, unable to fetch details for '{title}'; the link may have expired or the site structure changed.",
                     None,
                 )
 
             # Build detail report
             detail_report = (
-                f"根据下列数据，用{lang}回应用户的新闻详情查询请求：\n\n"
-                f"新闻标题: {title}\n"
+                f"Respond to the user's news detail request in {lang} based on the following data:\n\n"
+                f"Title: {title}\n"
                 # f"News source: {source_name}\n"
-                f"详细内容: {detail_content}\n\n"
-                f"(请对上述新闻内容进行总结，提取关键信息，以自然、流畅的方式向用户播报，"
-                f"不要提及这是总结，就像是在讲述一个完整的新闻故事)"
+                f"Details: {detail_content}\n\n"
+                f"(Summarize the news content above, extract key information, and present it naturally and smoothly to the user "
+                f"without mentioning that it is a summary, as if telling a complete news story.)"
             )
 
             return ActionResponse(Action.REQLLM, detail_report, None)
 
         # Otherwise, fetch news list and pick one randomly
-        # Convert Chinese name to English ID
+        # Convert display name to API source ID
         english_source_id = None
 
-        # Check if the input Chinese name is in configured news sources
+        # Check if the input name is in configured news sources
         news_sources_list = [
             name.strip() for name in news_sources.split(";") if name.strip()
         ]
         if source in news_sources_list:
-            # Look up corresponding English ID in CHANNEL_MAP
+            # Look up corresponding API ID in CHANNEL_MAP
             english_source_id = CHANNEL_MAP.get(source)
 
-        # Fallback to default source if no English ID is found
+        # Fallback to default source if no ID is found
         if not english_source_id:
-            logger.bind(tag=TAG).warning(f"无效的新闻源: {source}，使用默认源澎湃新闻")
+            logger.bind(tag=TAG).warning(f"Invalid news source: {source}, using default source The Paper")
             english_source_id = "thepaper"
-            source = "澎湃新闻"
+            source = "The Paper"
 
-        logger.bind(tag=TAG).info(f"获取新闻: 新闻源={source}({english_source_id})")
+        logger.bind(tag=TAG).info(f"Fetching news: source={source}({english_source_id})")
 
         # Fetch news list
         news_items = fetch_news_from_api(conn, english_source_id)
@@ -256,7 +256,7 @@ def get_news_from_newsnow(
         if not news_items:
             return ActionResponse(
                 Action.REQLLM,
-                f"抱歉，未能从{source}获取到新闻信息，请稍后再试或尝试其他新闻源。",
+                f"Sorry, failed to fetch news from {source}. Please try again later or try another news source.",
                 None,
             )
 
@@ -268,23 +268,23 @@ def get_news_from_newsnow(
             conn.last_newsnow_link = {}
         conn.last_newsnow_link = {
             "url": selected_news.get("url", "#"),
-            "title": selected_news.get("title", "未知标题"),
+            "title": selected_news.get("title", "Unknown title"),
             "source_id": english_source_id,
         }
 
         # Build news report
         news_report = (
-            f"根据下列数据，用{lang}回应用户的新闻查询请求：\n\n"
-            f"新闻标题: {selected_news['title']}\n"
+            f"Respond to the user's news request in {lang} based on the following data:\n\n"
+            f"Title: {selected_news['title']}\n"
             # f"News source: {source}\n"
-            f"(请以自然、流畅的方式向用户播报这条新闻标题，"
-            f"提示用户可以要求获取详细内容，此时会获取新闻的详细内容。)"
+            f"(Present this news headline naturally and smoothly, "
+            f"and let the user know they can ask for full details to hear the complete article.)"
         )
 
         return ActionResponse(Action.REQLLM, news_report, None)
 
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻出错: {e}")
+        logger.bind(tag=TAG).error(f"Error fetching news: {e}")
         return ActionResponse(
-            Action.REQLLM, "抱歉，获取新闻时发生错误，请稍后再试。", None
+            Action.REQLLM, "Sorry, an error occurred while fetching news. Please try again later.", None
         )

@@ -100,13 +100,13 @@ class ASRProvider(ASRProviderBase):
         if self.access_key_id and self.access_key_secret:
             self._refresh_token()
         elif not self.token:
-            raise ValueError("必须提供access_key_id+access_key_secret或者直接提供token")
+            raise ValueError("Must provide either access_key_id+access_key_secret or token")
 
     def _refresh_token(self):
-        """刷新Token"""
+        """Refresh token"""
         self.token, expire_time_str = AccessToken.create_token(self.access_key_id, self.access_key_secret)
         if not self.token:
-            raise ValueError("无法获取有效的访问Token")
+            raise ValueError("Failed to obtain valid access token")
         
         try:
             expire_str = str(expire_time_str).strip()
@@ -119,7 +119,7 @@ class ASRProvider(ASRProviderBase):
             self.expire_time = None
 
     def _is_token_expired(self):
-        """检查Token是否过期"""
+        """Check whether token has expired"""
         return self.expire_time and time.time() > self.expire_time
 
     async def open_audio_channels(self, conn):
@@ -142,7 +142,7 @@ class ASRProvider(ASRProviderBase):
             try:
                 await self._start_recognition(conn)
             except Exception as e:
-                logger.bind(tag=TAG).error(f"开始识别失败: {str(e)}")
+                logger.bind(tag=TAG).error(f"Failed to start recognition: {str(e)}")
                 await self._cleanup()
                 return
 
@@ -151,11 +151,11 @@ class ASRProvider(ASRProviderBase):
                 pcm_frame = self.decoder.decode(audio, 960)
                 await self.asr_ws.send(pcm_frame)
             except Exception as e:
-                logger.bind(tag=TAG).warning(f"发送音频失败: {str(e)}")
+                logger.bind(tag=TAG).warning(f"Failed to send audio: {str(e)}")
                 await self._cleanup(conn)
 
     async def _start_recognition(self, conn):
-        """开始识别会话"""
+        """Start recognition session"""
         if self._is_token_expired():
             self._refresh_token()
         
@@ -172,7 +172,7 @@ class ASRProvider(ASRProviderBase):
 
         self.task_id = uuid.uuid4().hex
 
-        logger.bind(tag=TAG).debug(f"WebSocket连接建立成功, task_id: {self.task_id}")
+        logger.bind(tag=TAG).debug(f"WebSocket connection established, task_id: {self.task_id}")
 
         self.is_processing = True
         self.server_ready = False  # Reset server readiness state
@@ -198,10 +198,10 @@ class ASRProvider(ASRProviderBase):
             }
         }
         await self.asr_ws.send(json.dumps(start_request, ensure_ascii=False))
-        logger.bind(tag=TAG).debug("已发送开始请求，等待服务器准备...")
+        logger.bind(tag=TAG).debug("Sent start request, waiting for server readiness...")
 
     async def _forward_results(self, conn):
-        """转发识别结果"""
+        """Forward recognition results"""
         try:
             while not conn.stop_event.is_set():
                 try:
@@ -215,22 +215,22 @@ class ASRProvider(ASRProviderBase):
 
                     if status != 20000000:
                         if status == 40010004:
-                            logger.bind(tag=TAG).warning(f"请在服务端响应完成后再关闭链接，状态码: {status}")
+                            logger.bind(tag=TAG).warning(f"Close connection only after server response completes, status: {status}")
                             break
                         if status in [40000004, 40010003]:  # Connection timeout or client disconnect
-                            logger.bind(tag=TAG).warning(f"连接问题，状态码: {status}")
+                            logger.bind(tag=TAG).warning(f"Connection issue, status: {status}")
                             break
                         elif status in [40270002, 40270003]:  # Audio issue
-                            logger.bind(tag=TAG).warning(f"音频处理问题，状态码: {status}")
+                            logger.bind(tag=TAG).warning(f"Audio processing issue, status: {status}")
                             continue
                         else:
-                            logger.bind(tag=TAG).error(f"识别错误，状态码: {status}, 消息: {header.get('status_text', '')}")
+                            logger.bind(tag=TAG).error(f"Recognition error, status: {status}, message: {header.get('status_text', '')}")
                             continue
 
                     # TranscriptionStarted indicates server is ready to receive audio
                     if message_name == "TranscriptionStarted":
                         self.server_ready = True
-                        logger.bind(tag=TAG).debug("服务器已准备，开始发送缓存音频...")
+                        logger.bind(tag=TAG).debug("Server ready, sending buffered audio...")
 
                         # Send buffered audio
                         if conn.asr_audio:
@@ -239,14 +239,14 @@ class ASRProvider(ASRProviderBase):
                                     pcm_frame = self.decoder.decode(cached_audio, 960)
                                     await self.asr_ws.send(pcm_frame)
                                 except Exception as e:
-                                    logger.bind(tag=TAG).warning(f"发送缓存音频失败: {e}")
+                                    logger.bind(tag=TAG).warning(f"Failed to send buffered audio: {e}")
                                     break
                         continue
                     elif message_name == "SentenceEnd":
                         # End of sentence (triggered per sentence)
                         text = payload.get("result", "")
                         if text:
-                            logger.bind(tag=TAG).info(f"识别到文本: {text}")
+                            logger.bind(tag=TAG).info(f"Recognized text: {text}")
 
                             # Accumulate recognition results in manual mode
                             if conn.client_listen_mode == "manual":
@@ -259,7 +259,7 @@ class ASRProvider(ASRProviderBase):
                                 if conn.client_voice_stop:
                                     audio_data = getattr(conn, 'asr_audio_for_voiceprint', [])
                                     if len(audio_data) > 0:
-                                        logger.bind(tag=TAG).debug("收到最终识别结果，触发处理")
+                                        logger.bind(tag=TAG).debug("Received final recognition result, triggering handling")
                                         await self.handle_voice_stop(conn, audio_data)
                                         # Clear audio buffer
                                         conn.asr_audio.clear()
@@ -274,18 +274,18 @@ class ASRProvider(ASRProviderBase):
                                 break
 
                 except asyncio.TimeoutError:
-                    logger.bind(tag=TAG).error("接收结果超时")
+                    logger.bind(tag=TAG).error("Timed out receiving result")
                     break
                 except websockets.ConnectionClosed:
-                    logger.bind(tag=TAG).info("ASR服务连接已关闭")
+                    logger.bind(tag=TAG).info("ASR service connection closed")
                     self.is_processing = False
                     break
                 except Exception as e:
-                    logger.bind(tag=TAG).error(f"处理结果失败: {str(e)}")
+                    logger.bind(tag=TAG).error(f"Failed to process result: {str(e)}")
                     break
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"结果转发失败: {str(e)}")
+            logger.bind(tag=TAG).error(f"Failed to forward results: {str(e)}")
         finally:
             # Clear connection audio buffers
             await self._cleanup()
@@ -296,7 +296,7 @@ class ASRProvider(ASRProviderBase):
                     conn.asr_audio = []
 
     async def _send_stop_request(self):
-        """发送停止识别请求（不关闭连接）"""
+        """Send stop recognition request (without closing connection)"""
         if self.asr_ws:
             try:
                 # Stop sending audio first
@@ -311,44 +311,44 @@ class ASRProvider(ASRProviderBase):
                         "appkey": self.appkey
                     }
                 }
-                logger.bind(tag=TAG).debug("停止识别请求已发送")
+                logger.bind(tag=TAG).debug("Stop recognition request sent")
                 await self.asr_ws.send(json.dumps(stop_msg, ensure_ascii=False))
             except Exception as e:
-                logger.bind(tag=TAG).error(f"发送停止识别请求失败: {e}")
+                logger.bind(tag=TAG).error(f"Failed to send stop recognition request: {e}")
 
     async def _cleanup(self):
-        """清理资源（关闭连接）"""
-        logger.bind(tag=TAG).debug(f"开始ASR会话清理 | 当前状态: processing={self.is_processing}, server_ready={self.server_ready}")
+        """Clean up resources (close connection)"""
+        logger.bind(tag=TAG).debug(f"Starting ASR session cleanup | state: processing={self.is_processing}, server_ready={self.server_ready}")
 
         # Reset state
         self.is_processing = False
         self.server_ready = False
-        logger.bind(tag=TAG).debug("ASR状态已重置")
+        logger.bind(tag=TAG).debug("ASR state reset")
 
         # Close connection
         if self.asr_ws:
             try:
-                logger.bind(tag=TAG).debug("正在关闭WebSocket连接")
+                logger.bind(tag=TAG).debug("Closing WebSocket connection")
                 await asyncio.wait_for(self.asr_ws.close(), timeout=2.0)
-                logger.bind(tag=TAG).debug("WebSocket连接已关闭")
+                logger.bind(tag=TAG).debug("WebSocket connection closed")
             except Exception as e:
-                logger.bind(tag=TAG).error(f"关闭WebSocket连接失败: {e}")
+                logger.bind(tag=TAG).error(f"Failed to close WebSocket connection: {e}")
             finally:
                 self.asr_ws = None
 
         # Clear task reference
         self.forward_task = None
 
-        logger.bind(tag=TAG).debug("ASR会话清理完成")
+        logger.bind(tag=TAG).debug("ASR session cleanup complete")
 
     async def speech_to_text(self, opus_data, session_id, audio_format):
-        """获取识别结果"""
+        """Get recognition result"""
         result = self.text
         self.text = ""
         return result, None
 
     async def close(self):
-        """关闭资源"""
+        """Close and release resources"""
         await self._cleanup(None)
         if hasattr(self, 'decoder') and self.decoder is not None:
             try:
@@ -356,4 +356,4 @@ class ASRProvider(ASRProviderBase):
                 self.decoder = None
                 logger.bind(tag=TAG).debug("Aliyun decoder resources released")
             except Exception as e:
-                logger.bind(tag=TAG).debug(f"释放Aliyun decoder资源时出错: {e}")
+                logger.bind(tag=TAG).debug(f"Error releasing Aliyun decoder resources: {e}")

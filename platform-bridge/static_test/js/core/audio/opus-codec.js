@@ -7,15 +7,15 @@ export function checkOpusLoaded() {
     try {
         // Check if Module exists (global variable exported by local library)
         if (typeof Module === 'undefined') {
-            throw new Error('Opus库未加载，Module对象不存在');
+            throw new Error('Opus library not loaded: Module object missing');
         }
 
         // Try Module.instance first (export style on the last line of libopus.js)
         if (typeof Module.instance !== 'undefined' && typeof Module.instance._opus_decoder_get_size === 'function') {
             // Use Module.instance as the global ModuleInstance
             window.ModuleInstance = Module.instance;
-            log('Opus库加载成功（使用Module.instance）', 'success');
-            updateScriptStatus('Opus库加载成功', 'success');
+            log('Opus library loaded (using Module.instance)', 'success');
+            updateScriptStatus('Opus library loaded', 'success');
 
             // Hide status after 3 seconds
             const statusElement = document.getElementById('scriptStatus');
@@ -26,8 +26,8 @@ export function checkOpusLoaded() {
         // If Module.instance is absent, check global Module functions
         if (typeof Module._opus_decoder_get_size === 'function') {
             window.ModuleInstance = Module;
-            log('Opus库加载成功（使用全局Module）', 'success');
-            updateScriptStatus('Opus库加载成功', 'success');
+            log('Opus library loaded (using global Module)', 'success');
+            updateScriptStatus('Opus library loaded', 'success');
 
             // Hide status after 3 seconds
             const statusElement = document.getElementById('scriptStatus');
@@ -35,10 +35,10 @@ export function checkOpusLoaded() {
             return;
         }
 
-        throw new Error('Opus解码函数未找到，可能Module结构不正确');
+        throw new Error('Opus decode function not found; invalid Module structure');
     } catch (err) {
-        log(`Opus库加载失败，请检查libopus.js文件是否存在且正确: ${err.message}`, 'error');
-        updateScriptStatus('Opus库加载失败，请检查libopus.js文件是否存在且正确', 'error');
+        log(`Failed to load Opus library; check that libopus.js exists and is valid: ${err.message}`, 'error');
+        updateScriptStatus('Failed to load Opus library; check libopus.js', 'error');
     }
 }
 
@@ -52,7 +52,7 @@ export function initOpusEncoder() {
         }
 
         if (!window.ModuleInstance) {
-            log('无法创建Opus编码器：ModuleInstance不可用', 'error');
+            log('Cannot create Opus encoder: ModuleInstance unavailable', 'error');
             return;
         }
 
@@ -75,12 +75,12 @@ export function initOpusEncoder() {
                 try {
                     // Get encoder size
                     const encoderSize = mod._opus_encoder_get_size(this.channels);
-                    log(`Opus编码器大小: ${encoderSize}字节`, 'info');
+                    log(`Opus encoder size: ${encoderSize} bytes`, 'info');
 
                     // Allocate memory
                     this.encoderPtr = mod._malloc(encoderSize);
                     if (!this.encoderPtr) {
-                        throw new Error("无法分配编码器内存");
+                        throw new Error("Failed to allocate encoder memory");
                     }
 
                     // Initialize encoder
@@ -92,7 +92,7 @@ export function initOpusEncoder() {
                     );
 
                     if (err < 0) {
-                        throw new Error(`Opus编码器初始化失败: ${err}`);
+                        throw new Error(`Opus encoder init failed: ${err}`);
                     }
 
                     // Set bitrate (16kbps)
@@ -104,14 +104,14 @@ export function initOpusEncoder() {
                     // Enable DTX (skip transmitting silence frames)
                     mod._opus_encoder_ctl(this.encoderPtr, 4016, 1);     // OPUS_SET_DTX
 
-                    log("Opus编码器初始化成功", 'success');
+                    log("Opus encoder initialized", 'success');
                     return true;
                 } catch (error) {
                     if (this.encoderPtr) {
                         mod._free(this.encoderPtr);
                         this.encoderPtr = null;
                     }
-                    log(`Opus编码器初始化失败: ${error.message}`, 'error');
+                    log(`Opus encoder init failed: ${error.message}`, 'error');
                     return false;
                 }
             },
@@ -148,7 +148,7 @@ export function initOpusEncoder() {
                     );
 
                     if (encodedLen < 0) {
-                        throw new Error(`Opus编码失败: ${encodedLen}`);
+                        throw new Error(`Opus encode failed: ${encodedLen}`);
                     }
 
                     // Copy encoded data
@@ -163,7 +163,7 @@ export function initOpusEncoder() {
 
                     return opusData;
                 } catch (error) {
-                    log(`Opus编码出错: ${error.message}`, 'error');
+                    log(`Opus encode error: ${error.message}`, 'error');
                     return null;
                 }
             },
@@ -180,7 +180,7 @@ export function initOpusEncoder() {
         opusEncoder.init();
         return opusEncoder;
     } catch (error) {
-        log(`创建Opus编码器失败: ${error.message}`, 'error');
+        log(`Failed to create Opus encoder: ${error.message}`, 'error');
         return false;
     }
 }

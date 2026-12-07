@@ -14,7 +14,7 @@ class DeploymentEnvironmentTests(unittest.TestCase):
             'HOST_IP', 'API_KEY', 'BRIDGE_SECRET', 'THINGSBOARD_HOST',
             'THINGSBOARD_ALLOWED_ORIGINS', 'PUBLIC_WS_URL', 'PUBLIC_OTA_URL',
             'COREIOT_PUBLIC_ID', 'COREIOT_DASHBOARD_ID', 'COREIOT_URL',
-            'PLATFORM_DATA_VOLUME',
+            'PLATFORM_DATA_VOLUME', 'DEEPSEEK_API_KEY', 'DEEPSEEK_BASE_URL', 'DEEPSEEK_MODEL',
         }}
         env.update(values)
         return subprocess.run(
@@ -27,7 +27,8 @@ class DeploymentEnvironmentTests(unittest.TestCase):
                   'BRIDGE_SECRET': 'bridge-test-secret', 'THINGSBOARD_HOST': 'http://10.12.0.10:8080',
                   'THINGSBOARD_ALLOWED_ORIGINS': 'http://10.12.0.10:8080',
                   'COREIOT_URL': 'https://iot.example.test', 'COREIOT_PUBLIC_ID': 'tenant-specific-id',
-                  'COREIOT_DASHBOARD_ID': 'dashboard-specific-id'}
+                  'COREIOT_DASHBOARD_ID': 'dashboard-specific-id',
+                  'DEEPSEEK_API_KEY': 'deepseek-test-key'}
         core = self.compose('docker-compose.yml', values)
         deploy = self.compose('docker-compose.deploy.yml', values)
         self.assertEqual(core.returncode, 0, core.stderr)
@@ -42,6 +43,7 @@ class DeploymentEnvironmentTests(unittest.TestCase):
         self.assertEqual(coreiot['COREIOT_DASHBOARD_ID'], values['COREIOT_DASHBOARD_ID'])
         bridge = deploy_services['platform-bridge']['environment']
         self.assertEqual(bridge['API_KEY'], values['API_KEY'])
+        self.assertEqual(bridge['DEEPSEEK_API_KEY'], values['DEEPSEEK_API_KEY'])
         self.assertEqual(bridge['PUBLIC_WS_URL'], 'ws://10.12.0.9:8005/xiaozhi/v1/')
         self.assertEqual(bridge['THINGSBOARD_HOST'], values['THINGSBOARD_HOST'])
         self.assertEqual(deploy_services['xiaozhi-server']['environment']['BRIDGE_SECRET'], values['BRIDGE_SECRET'])
