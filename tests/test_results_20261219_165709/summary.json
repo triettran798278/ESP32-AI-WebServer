@@ -1,0 +1,59 @@
+{
+  "mode": "serial",
+  "generated_at": "2026-12-19T17:08:16",
+  "samples_count": 120,
+  "dht20_success_rate_pct": 100.0,
+  "ble_connected_rate_pct": 93.33,
+  "temperature_c": {
+    "n": 120,
+    "avg": 33.469166666666666,
+    "min": 33.4,
+    "max": 33.5
+  },
+  "humidity_pct": {
+    "n": 120,
+    "avg": 58.76166666666666,
+    "min": 58.5,
+    "max": 59.3
+  },
+  "illuminance_lux": {
+    "n": 112,
+    "avg": 0.3125,
+    "min": 0.0,
+    "max": 1.0
+  },
+  "ble_delta_valid_frames": 5287,
+  "ble_delta_bad_frames": 0,
+  "ble_bad_frame_rate_pct": 0.0,
+  "ble_unexpected_reconnects": 1,
+  "ble_age_s": {
+    "n": 112,
+    "avg": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "status8_rtt_ms": {
+    "n": 120,
+    "avg": 100.29708333333333,
+    "min": 14.86,
+    "max": 1155.78
+  },
+  "innolux_rtt_ms": {
+    "n": 120,
+    "avg": 94.35758333333334,
+    "min": 33.68,
+    "max": 628.0
+  },
+  "reconnect_to_connected_s": {
+    "n": 5,
+    "avg": 10.212,
+    "min": 9.8,
+    "max": 10.98
+  },
+  "reconnect_to_fresh_lux_s": {
+    "n": 5,
+    "avg": 10.212,
+    "min": 9.8,
+    "max": 10.98
+  }
+}

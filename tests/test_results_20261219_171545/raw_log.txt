@@ -1,0 +1,2 @@
+[17:15:45.537] Starting Tasmota Sensor Test Suite | mode=http | duration=60.0s | interval=5.0s | trials=3
+[17:15:45.538] === TEST 1 & 2: DHT20 (I2C) + InnoLux BLE Stability Logging ===

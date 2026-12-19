@@ -1,0 +1,6 @@
+trial,start_ts,off_confirmed,reconnected,reconnect_s,fresh_lux_s,final_state,final_lux
+1,2026-12-19T17:07:09.965,1,1,9.9,9.9,Connected,1.0
+2,2026-12-19T17:07:22.984,1,1,10.98,10.98,Connected,1.0
+3,2026-12-19T17:07:37.121,1,1,9.93,9.93,Connected,1.0
+4,2026-12-19T17:07:50.189,1,1,10.45,10.45,Connected,0.0
+5,2026-12-19T17:08:03.242,1,1,9.8,9.8,Connected,0.0

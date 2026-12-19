@@ -1,0 +1,20 @@
+[17:17:21.775] Starting Tasmota Sensor Test Suite | mode=http | duration=600.0s | interval=5.0s | trials=5
+[17:17:21.776] === TEST 1 & 2: DHT20 (I2C) + InnoLux BLE Stability Logging ===
+[17:17:49.229] S001 Status 8 (12185.5ms): HTTP_ERROR: timed out
+[17:17:49.230] S001 InnoLux  (15262.1ms): HTTP_ERROR: timed out
+[17:18:15.286] S002 Status 8 (12142.8ms): HTTP_ERROR: Remote end closed connection without response
+[17:18:15.287] S002 InnoLux  (13913.1ms): HTTP_ERROR: Remote end closed connection without response
+[17:18:39.376] S003 Status 8 (12054.7ms): HTTP_ERROR: timed out
+[17:18:39.377] S003 InnoLux  (12034.3ms): HTTP_ERROR: Remote end closed connection without response
+[17:19:03.421] S004 Status 8 (13032.1ms): HTTP_ERROR: timed out
+[17:19:03.422] S004 InnoLux  (11011.3ms): HTTP_ERROR: Remote end closed connection without response
+[17:19:27.904] S005 Status 8 (13201.3ms): HTTP_ERROR: Remote end closed connection without response
+[17:19:27.905] S005 InnoLux  (11280.5ms): HTTP_ERROR: Remote end closed connection without response
+[17:19:53.337] S006 Status 8 (13090.1ms): HTTP_ERROR: Remote end closed connection without response
+[17:19:53.337] S006 InnoLux  (12341.3ms): HTTP_ERROR: timed out
+[17:20:18.028] S007 Status 8 (12455.3ms): HTTP_ERROR: Remote end closed connection without response
+[17:20:18.030] S007 InnoLux  (12234.6ms): HTTP_ERROR: timed out
+[17:20:44.276] S008 Status 8 (12730.5ms): HTTP_ERROR: Remote end closed connection without response
+[17:20:44.277] S008 InnoLux  (13514.6ms): HTTP_ERROR: Remote end closed connection without response
+[17:21:08.954] S009 Status 8 (11489.9ms): HTTP_ERROR: Remote end closed connection without response
+[17:21:08.954] S009 InnoLux  (13185.8ms): HTTP_ERROR: Remote end closed connection without response

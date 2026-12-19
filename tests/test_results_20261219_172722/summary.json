@@ -1,0 +1,59 @@
+{
+  "mode": "http",
+  "generated_at": "2026-12-19T17:37:22",
+  "samples_count": 120,
+  "dht20_success_rate_pct": 100.0,
+  "ble_connected_rate_pct": 100.0,
+  "temperature_c": {
+    "n": 120,
+    "avg": 33.28916666666667,
+    "min": 33.2,
+    "max": 33.5
+  },
+  "humidity_pct": {
+    "n": 120,
+    "avg": 59.15416666666667,
+    "min": 59.0,
+    "max": 59.3
+  },
+  "illuminance_lux": {
+    "n": 120,
+    "avg": 0.14166666666666666,
+    "min": 0.0,
+    "max": 2.0
+  },
+  "ble_delta_valid_frames": 0,
+  "ble_delta_bad_frames": 0,
+  "ble_bad_frame_rate_pct": null,
+  "ble_unexpected_reconnects": 0,
+  "ble_age_s": {
+    "n": 0,
+    "avg": null,
+    "min": null,
+    "max": null
+  },
+  "status8_rtt_ms": {
+    "n": 120,
+    "avg": 874.6829166666666,
+    "min": 100.86,
+    "max": 5245.47
+  },
+  "innolux_rtt_ms": {
+    "n": 120,
+    "avg": 874.6829166666666,
+    "min": 100.86,
+    "max": 5245.47
+  },
+  "reconnect_to_connected_s": {
+    "n": 0,
+    "avg": null,
+    "min": null,
+    "max": null
+  },
+  "reconnect_to_fresh_lux_s": {
+    "n": 0,
+    "avg": null,
+    "min": null,
+    "max": null
+  }
+}
